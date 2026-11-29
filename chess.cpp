@@ -117,12 +117,32 @@ vector<vector<Field>> generateBoard() {
   return board;
 }
 
+bool isLegal(Piece piece, int fromLine, int fromColumn, int toLine, int toColumn) {
+
+  //debugging
+
+  cout << "fromLine=" << fromLine << " fromColumn=" << fromColumn << " toLine=" << toLine << " toColumn=" << toColumn << endl;
+
+  // pawns
+  if(piece.type == 'p') {
+    if(piece.isWhite == true && (fromLine-toLine) == 1) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn) {
 
-  if(board[fromLine][toColumn].piece.type == 'x') {return board;} // moving empty field 
+  if(board[fromLine][toColumn].piece.type == 'x') {cout << "no piece there" << endl; return board;} // moving empty field 
+
+  if(isLegal(board[fromLine][toColumn].piece,fromLine,fromColumn,toLine,toColumn) != true) {cout << "illegal" << endl; return board;};
 
   board[toLine][toColumn].piece = board[fromLine][fromColumn].piece;
   board[fromLine][fromColumn].piece.type = 'x';
+
+  cout << "legal" << endl;
   return board;
 }
 
@@ -146,6 +166,8 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board) {
   else if(moves.size() == 4) { // move from to 
     board = movePiece(board, moves[1], moves[0], moves[3], moves[2]); // a2a3 column line -> column line (1032)
   }
+
+  while(true){}
 
   return board;
 }
