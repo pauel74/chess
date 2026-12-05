@@ -150,7 +150,9 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
 
   // pawns
   if(piece.type == 'p') {
-    if(piece.isWhite == true && (fromLine-toLine) == 1) {
+    int moveSteps = 1;
+    if(!piece.isWhite) {moveSteps = -1;}
+    if(fromLine-toLine == moveSteps) {
 
       // blocked
       if(board[toLine][toColumn].piece.type != 'x' && fromColumn == toColumn) {return false;}
@@ -165,7 +167,10 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
       }
       return true;
     }
-    else if(piece.isWhite == true && (fromLine-toLine) == 2 && piece.wasMoved == false && fromColumn-toColumn == 0) {
+
+    moveSteps = 2;
+    if(!piece.isWhite) {moveSteps = -2;}
+    else if(fromLine-toLine == moveSteps && piece.wasMoved == false && fromColumn-toColumn == 0) {
       return true;
     }
   }
