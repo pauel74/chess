@@ -139,25 +139,86 @@ vector<vector<Field>> generateBoard() {
   return board;
 }
 
-bool isLegal(Piece piece, int fromLine, int fromColumn, int toLine, int toColumn) { // only pieces rules
+bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromColumn, int toLine, int toColumn) { // only pieces rules
 
   //debugging
+
+  int L = fromLine;
+  int C = fromColumn;
 
   cout << "fromLine=" << fromLine << " fromColumn=" << fromColumn << " toLine=" << toLine << " toColumn=" << toColumn << endl;
 
   // pawns
   if(piece.type == 'p') {
     if(piece.isWhite == true && (fromLine-toLine) == 1) {
+
+      // blocked
+      if(board[toLine][toColumn].piece.type != 'x' && fromColumn == toColumn) {return false;}
+
+      // diagonal
+      if(abs(fromColumn-toColumn) != 0) {
+        if(abs(fromColumn-toColumn) > 1) {return false;}
+        if(board[toLine][toColumn].piece.type != 'x') {
+          return true;
+        }
+        return false;
+      }
       return true;
     }
-    else if(piece.isWhite == true && (fromLine-toLine) == 2 && piece.wasMoved == false) {
+    else if(piece.isWhite == true && (fromLine-toLine) == 2 && piece.wasMoved == false && fromColumn-toColumn == 0) {
       return true;
     }
   }
 
   // rooks
   if(piece.type == 'r') {
-    if((fromLine == toLine) || (fromColumn == toColumn)) {
+    if((fromLine == toLine) != (fromColumn == toColumn)) {
+      return true;
+    }
+  }
+
+  // knight
+  if(piece.type == 'n') {
+    //left right
+    if(fromColumn-toColumn == 2 || fromColumn-toColumn == -2) {
+      if(fromLine-toLine == 1 || fromLine-toLine == -1) {
+        return true;
+      }
+    }
+    //up down
+    if(fromLine-toLine == 2 || fromLine-toLine == -2) {
+      if(fromColumn-toColumn == 1 || fromColumn-toColumn == -1) {
+        return true;
+      }
+    }
+  }
+
+  // bishop
+  if(piece.type == 'b') {
+    if(abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes absolute value -5 -> 5
+      return true;
+    }
+  }
+
+  // king
+  if(piece.type == 'k') {
+    if((abs(fromColumn - toColumn) < 2) && (abs(fromLine - toLine) < 2)) {
+      return true;
+    }
+  }
+
+  // queen
+  if(piece.type == 'q') {
+    // rook
+    if((fromLine == toLine) != (fromColumn == toColumn)) {
+      return true;
+    }
+    // bishop
+    if(abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes sign -5 -> 5
+      return true;
+    }
+    // 1 step
+    if((abs(fromColumn - toColumn) < 2) && (abs(fromLine - toLine) < 2)) {
       return true;
     }
   }
@@ -170,7 +231,7 @@ vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int f
   if(board[fromLine][fromColumn].piece.type == 'x') {cout << "no piece there" << endl; return board;} // moving empty field 
   if(board[toLine][toColumn].piece.type != 'x' && board[toLine][toColumn].piece.isWhite == board[fromLine][fromColumn].piece.isWhite) {cout << "cannot take your own piece" << endl; return board;}
 
-  if(isLegal(board[fromLine][fromColumn].piece,fromLine,fromColumn,toLine,toColumn) != true) {cout << "illegal" << endl; return board;};
+  if(isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn) != true) {cout << "illegal" << endl; return board;};
 
   board[toLine][toColumn].piece = board[fromLine][fromColumn].piece;
   board[toLine][toColumn].piece.wasMoved = true;
