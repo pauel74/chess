@@ -2,6 +2,9 @@
 #include <vector>
 #include <cstdlib>
 
+#include <chrono>
+#include <thread>
+
 using namespace std;
 
 const string cReset = "\033[0m";
@@ -11,8 +14,10 @@ const string cBlackPiece = "\033[30m";
 const string cWhitePiece = "\033[37m";
 
 struct Piece {
+  bool wasMoved = false;
   bool isWhite;
   char type = 'x';
+  int value = 0;
 };
 
 struct Field {
@@ -25,6 +30,17 @@ void drawBoard(vector<vector<Field>> board) {
   system("clear");
 
   cout << "   a  b  c  d  e  f  g  h" << endl;
+
+  int scoreWhite = -39;
+  int scoreBlack = -39;
+
+  // scores
+  for(int line = 0; line < board.size(); line++) {
+    for(int column = 0; column < board[0].size(); column++) {
+      if(board[line][column].piece.isWhite && board[line][column].piece.type != 'x') {scoreWhite+=board[line][column].piece.value;}
+      else if(board[line][column].piece.isWhite == false && board[line][column].piece.type != 'x') {scoreBlack+=board[line][column].piece.value;}
+    }
+  }
 
   for(int line = 0; line < board.size(); line++) {
     cout << line+1 << " ";
@@ -42,7 +58,7 @@ void drawBoard(vector<vector<Field>> board) {
       if(board[line][column].piece.isWhite) {
         cout << cWhitePiece;
       }
-      else {
+      else if(!board[line][column].piece.isWhite) {
         cout << cBlackPiece;
       }
 
@@ -67,9 +83,15 @@ void drawBoard(vector<vector<Field>> board) {
     cout << " " << line+1;
 
     if(line == 0) {
+      cout << "\tYour score: " << scoreWhite;
+    }
+    if(line == 1) {
+      cout << "\tOpponents score: " << scoreBlack;
+    }
+    if(line == 3) {
       cout << "\tHISTORY:";
     }
-    if(line > 0) {
+    if(line > 3) {
       cout << "\t...";
     }
     cout << endl;
@@ -117,7 +139,7 @@ vector<vector<Field>> generateBoard() {
   return board;
 }
 
-bool isLegal(Piece piece, int fromLine, int fromColumn, int toLine, int toColumn) {
+bool isLegal(Piece piece, int fromLine, int fromColumn, int toLine, int toColumn) { // only pieces rules
 
   //debugging
 
@@ -128,6 +150,16 @@ bool isLegal(Piece piece, int fromLine, int fromColumn, int toLine, int toColumn
     if(piece.isWhite == true && (fromLine-toLine) == 1) {
       return true;
     }
+    else if(piece.isWhite == true && (fromLine-toLine) == 2 && piece.wasMoved == false) {
+      return true;
+    }
+  }
+
+  // rooks
+  if(piece.type == 'r') {
+    if((fromLine == toLine) || (fromColumn == toColumn)) {
+      return true;
+    }
   }
 
   return false;
@@ -135,12 +167,17 @@ bool isLegal(Piece piece, int fromLine, int fromColumn, int toLine, int toColumn
 
 vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn) {
 
-  if(board[fromLine][toColumn].piece.type == 'x') {cout << "no piece there" << endl; return board;} // moving empty field 
+  if(board[fromLine][fromColumn].piece.type == 'x') {cout << "no piece there" << endl; return board;} // moving empty field 
+  if(board[toLine][toColumn].piece.type != 'x' && board[toLine][toColumn].piece.isWhite == board[fromLine][fromColumn].piece.isWhite) {cout << "cannot take your own piece" << endl; return board;}
 
-  if(isLegal(board[fromLine][toColumn].piece,fromLine,fromColumn,toLine,toColumn) != true) {cout << "illegal" << endl; return board;};
+  if(isLegal(board[fromLine][fromColumn].piece,fromLine,fromColumn,toLine,toColumn) != true) {cout << "illegal" << endl; return board;};
 
   board[toLine][toColumn].piece = board[fromLine][fromColumn].piece;
+  board[toLine][toColumn].piece.wasMoved = true;
+
   board[fromLine][fromColumn].piece.type = 'x';
+  board[fromLine][fromColumn].piece.value = 0;
+  board[fromLine][fromColumn].piece.wasMoved = false;
 
   cout << "legal" << endl;
   return board;
@@ -167,7 +204,7 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board) {
     board = movePiece(board, moves[1], moves[0], moves[3], moves[2]); // a2a3 column line -> column line (1032)
   }
 
-  while(true){}
+  this_thread::sleep_for(500ms); 
 
   return board;
 }
@@ -178,69 +215,78 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
     for(int column = 0; column < board[0].size(); column++) {
       // black pieces
 
-        if(line == 0) {
-          // rooks
-          if(column == 0 || column == 7) 
-            board[line][column].piece.type = 'r';
-            board[line][column].piece.isWhite = false;
-          // knight
-          if(column == 1 || column == 6) 
-            board[line][column].piece.type = 'n';
-            board[line][column].piece.isWhite = false;
-          // bishops
-          if(column == 2 || column == 5) 
-            board[line][column].piece.type = 'b';
-            board[line][column].piece.isWhite = false;
-          // queen
-          if(column == 3) {
-            board[line][column].piece.type = 'q';
-            board[line][column].piece.isWhite = false; 
-          }
-          // king
-          if(column == 4) {
-            board[line][column].piece.type = 'k';
-            board[line][column].piece.isWhite = false; 
-          }
-        }
-
-        // pawns
-        if(line == 1) {
-          board[line][column].piece.type = 'p';
+      if(line == 0) {
+        // rooks
+        if(column == 0 || column == 7) 
+          board[line][column].piece.type = 'r';
           board[line][column].piece.isWhite = false;
+        // knight
+        if(column == 1 || column == 6) 
+          board[line][column].piece.type = 'n';
+          board[line][column].piece.isWhite = false;
+        // bishops
+        if(column == 2 || column == 5) 
+          board[line][column].piece.type = 'b';
+          board[line][column].piece.isWhite = false;
+        // queen
+        if(column == 3) {
+          board[line][column].piece.type = 'q';
+          board[line][column].piece.isWhite = false; 
         }
+        // king
+        if(column == 4) {
+          board[line][column].piece.type = 'k';
+          board[line][column].piece.isWhite = false; 
+        }
+      }
+
+      // pawns
+      if(line == 1) {
+        board[line][column].piece.type = 'p';
+        board[line][column].piece.isWhite = false;
+      }
 
       // white pieces
 
-        if(line == 7) {
-          // rooks
-          if(column == 0 || column == 7) 
-            board[line][column].piece.type = 'r';
-            board[line][column].piece.isWhite = true;
-          // knight
-          if(column == 1 || column == 6) 
-            board[line][column].piece.type = 'n';
-            board[line][column].piece.isWhite = true;
-          // bishops
-          if(column == 2 || column == 5) 
-            board[line][column].piece.type = 'b';
-            board[line][column].piece.isWhite = true;
-          // queen
-          if(column == 3) {
-            board[line][column].piece.type = 'q';
-            board[line][column].piece.isWhite = true; 
-          }
-          // king
-          if(column == 4) {
-            board[line][column].piece.type = 'k';
-            board[line][column].piece.isWhite = true; 
-          }
-        }
-
-        // pawns
-        if(line == 6) {
-          board[line][column].piece.type = 'p';
+      if(line == 7) {
+        // rooks
+        if(column == 0 || column == 7) 
+          board[line][column].piece.type = 'r';
           board[line][column].piece.isWhite = true;
+        // knight
+        if(column == 1 || column == 6) 
+          board[line][column].piece.type = 'n';
+          board[line][column].piece.isWhite = true;
+        // bishops
+        if(column == 2 || column == 5) 
+          board[line][column].piece.type = 'b';
+          board[line][column].piece.isWhite = true;
+        // queen
+        if(column == 3) {
+          board[line][column].piece.type = 'q';
+          board[line][column].piece.isWhite = true; 
+        }
+        // king
+        if(column == 4) {
+          board[line][column].piece.type = 'k';
+          board[line][column].piece.isWhite = true; 
+        }
       }
+
+      // pawns
+      if(line == 6) {
+        board[line][column].piece.type = 'p';
+        board[line][column].piece.isWhite = true;
+      }
+
+      // values
+      if(board[line][column].piece.type == 'p') {board[line][column].piece.value = 1;}
+      if(board[line][column].piece.type == 'n') {board[line][column].piece.value = 3;}
+      if(board[line][column].piece.type == 'k') {board[line][column].piece.value = 0;}
+      if(board[line][column].piece.type == 'q') {board[line][column].piece.value = 9;}
+      if(board[line][column].piece.type == 'r') {board[line][column].piece.value = 5;}
+      if(board[line][column].piece.type == 'b') {board[line][column].piece.value = 3;}
+
     }
   }
   return board;
