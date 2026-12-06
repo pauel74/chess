@@ -25,6 +25,11 @@ struct Field {
   Piece piece;
 };
 
+struct Turn {
+  bool legal = false;
+  vector<vector<Field>> board;
+};
+
 void drawBoard(vector<vector<Field>> board) {
 
   system("clear");
@@ -328,34 +333,40 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
   return false;
 }
 
-vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn, bool playersTurn) {
+Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn, bool playersTurn) {
+
+  Turn turn;
+  // turn is illegal by default
+  turn.board = board;
 
   // moving empty field
   if (board[fromLine][fromColumn].piece.type == 'x') {
     cout << "no piece there" << endl;
     this_thread::sleep_for(500ms);
-    return board;
+    return turn;
   }
 
   // not players piece
   if((board[fromLine][fromColumn].piece.isWhite && !playersTurn) || (!board[fromLine][fromColumn].piece.isWhite && playersTurn)) {
     cout << "not your piece" << endl;
     this_thread::sleep_for(500ms);
-    return board;
+    return turn;
   }
 
   if (board[toLine][toColumn].piece.type != 'x' &&
       board[toLine][toColumn].piece.isWhite == board[fromLine][fromColumn].piece.isWhite) {
     cout << "cannot take your own piece" << endl;
     this_thread::sleep_for(500ms);
-    return board;
+    return turn;
   }
 
   if (isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn) != true) {
     cout << "illegal" << endl;
     this_thread::sleep_for(500ms);
-    return board;
+    return turn;
   };
+
+  turn.legal = true;
 
   board[toLine][toColumn].piece = board[fromLine][fromColumn].piece;
   board[toLine][toColumn].piece.wasMoved = true;
@@ -364,33 +375,41 @@ vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int f
   board[fromLine][fromColumn].piece.value = 0;
   board[fromLine][fromColumn].piece.wasMoved = false;
 
+  turn.board = board;
+
   cout << "legal" << endl;
-  return board;
+  return turn;
 }
 
 vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTurn) {
 
-  // get user input
-  string userInput;
-  vector<int> moves;
-  if(playersTurn) {cout << "\nyour turn: ";}
-  else {cout << "\nopponents turn: ";}
-  getline(cin, userInput);
+  Turn turn;
 
-  // convert user input into ints
-  for (char c : userInput) {
-    if (c >= '1' && c <= '8') {moves.push_back(int(c) - 49);} // converts to line
-    if (c >= 'a' && c <= 'h') {moves.push_back(int(c) - 97);} // converts to column
+  turn.legal = false;
+  while(turn.legal == false) {
+
+    // get user input
+    string userInput;
+    vector<int> moves;
+    if(playersTurn) {cout << "\nyour turn: ";}
+    else {cout << "\nopponents turn: ";}
+    getline(cin, userInput);
+
+    // convert user input into ints
+    for (char c : userInput) {
+      if (c >= '1' && c <= '8') {moves.push_back(int(c) - 49);} // converts to line
+      if (c >= 'a' && c <= 'h') {moves.push_back(int(c) - 97);} // converts to column
+    }
+
+    if (moves.size() == 2) { // move to
+
+    }
+    else if (moves.size() == 4) { // move from to
+      turn = movePiece(board, moves[1], moves[0], moves[3], moves[2], playersTurn); // a2a3 column line -> column line (1032)
+    }
+
   }
-
-  if (moves.size() == 2) { // move to
-
-  }
-  else if (moves.size() == 4) { // move from to
-    board = movePiece(board, moves[1], moves[0], moves[3], moves[2], playersTurn); // a2a3 column line -> column line (1032)
-  }
-
-  return board;
+  return turn.board;
 }
 
 vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean this up later
