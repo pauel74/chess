@@ -1,6 +1,8 @@
 #include <iostream>
 #include <vector>
 #include <cstdlib>
+#include <ctime>
+#include <climits> // for int min
 
 #include <chrono>
 #include <thread>
@@ -39,12 +41,12 @@ struct Move {
 
 void drawBoard(vector<vector<Field>> board) {
 
-  system("clear");
+  cout << "\033[H"; // instead of clearing
 
   cout << "   a  b  c  d  e  f  g  h" << endl;
 
-  int scoreWhite = -39;
-  int scoreBlack = -39;
+  int scoreWhite = -1039;
+  int scoreBlack = -1039;
 
   // scores
   for (int line = 0; line < board.size(); line++) {
@@ -119,6 +121,8 @@ void drawBoard(vector<vector<Field>> board) {
       cout << "\t...";
     }*/
     cout << endl;
+
+    cout << "\033[J"; // clears everything below
   }
 
   cout << "   a  b  c  d  e  f  g  h" << endl;
@@ -368,7 +372,7 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
 vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
   Move move;
   vector<Move> moves;
-  cout << endl;
+  // cout << endl;
   int debugLine = 0;
   int legalMoves = 0;
   for (int line = 0; line < board.size(); line++) {
@@ -398,6 +402,26 @@ vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
   return moves;
 }
 
+int evaluate(vector<vector<Field>> board, bool isWhite) {
+  // scores
+  int scoreWhite = 0;
+  int scoreBlack = 0;
+
+  for (int line = 0; line < board.size(); line++) {
+    for (int column = 0; column < board[0].size(); column++) {
+      if (board[line][column].piece.isWhite && board[line][column].piece.type != 'x') {
+        scoreWhite += board[line][column].piece.value;
+      }
+      else if (board[line][column].piece.isWhite == false && board[line][column].piece.type != 'x') {
+        scoreBlack += board[line][column].piece.value;
+      }
+    }
+  }
+
+  if(isWhite) {return scoreWhite-scoreBlack;}
+  else {return scoreBlack-scoreWhite;}
+}
+
 Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn, bool playersTurn) {
 
   Turn turn;
@@ -405,7 +429,7 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
   turn.board = board;
 
   if (isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn, playersTurn) != true) {
-    cout << "illegal" << endl;
+    // illegal
     return turn;
   };
 
@@ -420,8 +444,53 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
 
   turn.board = board;
 
-  cout << "legal" << endl;
+  // legal
   return turn;
+}
+
+// finds the best move for the ai
+Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
+  Turn turn;
+  int bestScoreFar = INT_MIN;
+  Move bestMoveSoFar;
+
+  vector<Move> bestMoves; // all moves with the best score
+  vector<vector<Field>> boardBackup = board;
+
+  // try every move
+  for(int i = 0; i<moves.size(); i++) {
+
+    board = boardBackup;
+    turn = movePiece(board, moves[i].fromLine, moves[i].fromColumn, moves[i].toLine, moves[i].toColumn, false);
+    board = turn.board;
+
+    int score = evaluate(board, false);
+
+    if(score >= bestScoreFar) {
+      bestMoveSoFar.fromColumn = moves[i].fromColumn;
+      bestMoveSoFar.fromLine = moves[i].fromLine;
+      bestMoveSoFar.toColumn = moves[i].toColumn;
+      bestMoveSoFar.toLine = moves[i].toLine;
+
+      // better move found
+      if(score > bestScoreFar) {
+        bestMoves.clear();
+        bestMoves.push_back(bestMoveSoFar);
+      }
+
+      // equally good move
+      else if(score == bestScoreFar) {
+        bestMoves.push_back(bestMoveSoFar);
+      }
+
+      bestScoreFar = evaluate(board, false);
+    }
+  }
+
+  // pick a random one
+  bestMoveSoFar = bestMoves[rand() % bestMoves.size()];
+
+  return bestMoveSoFar;
 }
 
 vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTurn) {
@@ -435,10 +504,16 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
     string userInput;
     vector<int> moves;
 
-    getMoves(board, playersTurn);
+    // opponent ai
+    if(!playersTurn) {
+      Move best = bestMove(getMoves(board, playersTurn), board);
+      turn = movePiece(board, best.fromLine, best.fromColumn, best.toLine, best.toColumn, false);
+      this_thread::sleep_for(500ms);  // waits a bit
+      return turn.board;
+    }
 
-    if(playersTurn) {cout << "\nyour turn: ";}
-    else {cout << "\nopponents turn: ";}
+    cout << "\033[?25l";  // hide cursor
+    cout << "\nyour turn: ";
     getline(cin, userInput);
 
     // convert user input into ints
@@ -456,8 +531,6 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
   }
   return turn.board;
 }
-
-
 
 vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean this up later
 
@@ -541,7 +614,7 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
       // values
       if (board[line][column].piece.type == 'p') {board[line][column].piece.value = 1;}
       if (board[line][column].piece.type == 'n') {board[line][column].piece.value = 3;}
-      if (board[line][column].piece.type == 'k') {board[line][column].piece.value = 0;}
+      if (board[line][column].piece.type == 'k') {board[line][column].piece.value = 1000;}
       if (board[line][column].piece.type == 'q') {board[line][column].piece.value = 9;}
       if (board[line][column].piece.type == 'r') {board[line][column].piece.value = 5;}
       if (board[line][column].piece.type == 'b') {board[line][column].piece.value = 3;}
@@ -563,6 +636,7 @@ void gameLoop(vector<vector<Field>> board) {
 }
 
 int main() {
+  srand(time(0));
   gameLoop(addPieces(generateBoard()));
   return 0;
 }
