@@ -328,22 +328,32 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
   return false;
 }
 
-vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn) {
+vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn, bool playersTurn) {
 
   // moving empty field
   if (board[fromLine][fromColumn].piece.type == 'x') {
     cout << "no piece there" << endl;
+    this_thread::sleep_for(500ms);
+    return board;
+  }
+
+  // not players piece
+  if((board[fromLine][fromColumn].piece.isWhite && !playersTurn) || (!board[fromLine][fromColumn].piece.isWhite && playersTurn)) {
+    cout << "not your piece" << endl;
+    this_thread::sleep_for(500ms);
     return board;
   }
 
   if (board[toLine][toColumn].piece.type != 'x' &&
       board[toLine][toColumn].piece.isWhite == board[fromLine][fromColumn].piece.isWhite) {
     cout << "cannot take your own piece" << endl;
+    this_thread::sleep_for(500ms);
     return board;
   }
 
   if (isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn) != true) {
     cout << "illegal" << endl;
+    this_thread::sleep_for(500ms);
     return board;
   };
 
@@ -358,12 +368,13 @@ vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int f
   return board;
 }
 
-vector<vector<Field>> inputHandling(vector<vector<Field>> board) {
+vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTurn) {
 
   // get user input
   string userInput;
   vector<int> moves;
-  cout << "\nyour turn: ";
+  if(playersTurn) {cout << "\nyour turn: ";}
+  else {cout << "\nopponents turn: ";}
   getline(cin, userInput);
 
   // convert user input into ints
@@ -376,10 +387,8 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board) {
 
   }
   else if (moves.size() == 4) { // move from to
-    board = movePiece(board, moves[1], moves[0], moves[3], moves[2]); // a2a3 column line -> column line (1032)
+    board = movePiece(board, moves[1], moves[0], moves[3], moves[2], playersTurn); // a2a3 column line -> column line (1032)
   }
-
-  this_thread::sleep_for(500ms);
 
   return board;
 }
@@ -476,9 +485,14 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
 }
 
 void gameLoop(vector<vector<Field>> board) {
+  int count = 0;
+  bool playersTurn;
   while (true) {
     drawBoard(board);
-    board = inputHandling(board);
+    if(count % 2 == 0) {playersTurn = true;}
+    else {playersTurn = false;}
+    count++;
+    board = inputHandling(board, playersTurn);
   }
 }
 
