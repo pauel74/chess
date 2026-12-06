@@ -7,9 +7,9 @@
 
 using namespace std;
 
-const string cReset = "\033[0m";
-const string cBlackBG = "\033[48;5;94m";
-const string cWhiteBG = "\033[48;5;180m";
+const string cReset      = "\033[0m";
+const string cBlackBG    = "\033[48;5;94m";
+const string cWhiteBG    = "\033[48;5;180m";
 const string cBlackPiece = "\033[30m";
 const string cWhitePiece = "\033[37m";
 
@@ -35,19 +35,23 @@ void drawBoard(vector<vector<Field>> board) {
   int scoreBlack = -39;
 
   // scores
-  for(int line = 0; line < board.size(); line++) {
-    for(int column = 0; column < board[0].size(); column++) {
-      if(board[line][column].piece.isWhite && board[line][column].piece.type != 'x') {scoreWhite+=board[line][column].piece.value;}
-      else if(board[line][column].piece.isWhite == false && board[line][column].piece.type != 'x') {scoreBlack+=board[line][column].piece.value;}
+  for (int line = 0; line < board.size(); line++) {
+    for (int column = 0; column < board[0].size(); column++) {
+      if (board[line][column].piece.isWhite && board[line][column].piece.type != 'x') {
+        scoreWhite += board[line][column].piece.value;
+      }
+      else if (board[line][column].piece.isWhite == false && board[line][column].piece.type != 'x') {
+        scoreBlack += board[line][column].piece.value;
+      }
     }
   }
 
-  for(int line = 0; line < board.size(); line++) {
-    cout << line+1 << " ";
-    for(int column = 0; column < board[0].size(); column++) {
+  for (int line = 0; line < board.size(); line++) {
+    cout << line + 1 << " ";
+    for (int column = 0; column < board[0].size(); column++) {
 
       // bg color
-      if(board[line][column].isWhite) {
+      if (board[line][column].isWhite) {
         cout << cWhiteBG;
       }
       else {
@@ -55,43 +59,41 @@ void drawBoard(vector<vector<Field>> board) {
       }
 
       // piece color
-      if(board[line][column].piece.isWhite) {
+      if (board[line][column].piece.isWhite) {
         cout << cWhitePiece;
       }
-      else if(!board[line][column].piece.isWhite) {
+      else if (!board[line][column].piece.isWhite) {
         cout << cBlackPiece;
       }
 
       // piece
       cout << " ";
-      switch (board[line][column].piece.type)
-      {
+      switch (board[line][column].piece.type) {
         case 'k': cout << "♚\uFE0E"; break;
         case 'q': cout << "♛\uFE0E"; break;
         case 'r': cout << "♜\uFE0E"; break;
         case 'b': cout << "♝\uFE0E"; break;
         case 'n': cout << "♞\uFE0E"; break;
         case 'p': cout << "♟\uFE0E"; break;
-      
-      default:
-        cout << " ";
-        break;
+
+        default:
+          cout << " ";
+          break;
       }
       cout << " " << cReset;
-
     }
-    cout << " " << line+1;
+    cout << " " << line + 1;
 
-    if(line == 0) {
+    if (line == 0) {
       cout << "\tYour score: " << scoreWhite;
     }
-    if(line == 1) {
+    if (line == 1) {
       cout << "\tOpponents score: " << scoreBlack;
     }
-    if(line == 3) {
+    if (line == 3) {
       cout << "\tHISTORY:";
     }
-    if(line > 3) {
+    if (line > 3) {
       cout << "\t...";
     }
     cout << endl;
@@ -118,7 +120,7 @@ vector<vector<Field>> generateBoard() {
 
     if (line % 2 == 0) {
       field.isWhite = true;
-    } 
+    }
     else {
       field.isWhite = false;
     }
@@ -130,7 +132,9 @@ vector<vector<Field>> generateBoard() {
       if (field.isWhite == true) {
         field.isWhite = false;
       }
-      else {field.isWhite = true;}
+      else {
+        field.isWhite = true;
+      }
 
       count++;
     }
@@ -146,21 +150,25 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
   int L = fromLine;
   int C = fromColumn;
 
-  cout << "fromLine=" << fromLine << " fromColumn=" << fromColumn << " toLine=" << toLine << " toColumn=" << toColumn << endl;
+  cout << "fromLine=" << fromLine
+       << " fromColumn=" << fromColumn
+       << " toLine=" << toLine
+       << " toColumn=" << toColumn << endl;
 
   // pawns
-  if(piece.type == 'p') {
+  if (piece.type == 'p') {
     int moveSteps = 1;
-    if(!piece.isWhite) {moveSteps = -1;}
-    if(fromLine-toLine == moveSteps) {
+    if (!piece.isWhite) {moveSteps = -1;}
+
+    if (fromLine - toLine == moveSteps) {
 
       // blocked
-      if(board[toLine][toColumn].piece.type != 'x' && fromColumn == toColumn) {return false;}
+      if (board[toLine][toColumn].piece.type != 'x' && fromColumn == toColumn) {return false;}
 
       // diagonal
-      if(abs(fromColumn-toColumn) != 0) {
-        if(abs(fromColumn-toColumn) > 1) {return false;}
-        if(board[toLine][toColumn].piece.type != 'x') {
+      if (abs(fromColumn - toColumn) != 0) {
+        if (abs(fromColumn - toColumn) > 1) {return false;}
+        if (board[toLine][toColumn].piece.type != 'x') {
           return true;
         }
         return false;
@@ -169,32 +177,41 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
     }
 
     moveSteps = 2;
-    if(!piece.isWhite) {moveSteps = -2;}
-    else if(fromLine-toLine == moveSteps && piece.wasMoved == false && fromColumn-toColumn == 0) {
+    if (!piece.isWhite) {moveSteps = -2;}
+
+    if (fromLine - toLine == moveSteps && piece.wasMoved == false && fromColumn - toColumn == 0) {
+
+      // blocked
+      if (board[toLine][toColumn].piece.type != 'x' && fromColumn == toColumn) {return false;}
+
+      // dont hop over pieces
+      int(moveSteps /= 2); // -2 -> -1 & 2 -> 1
+      if (board[fromLine - moveSteps][fromColumn].piece.type != 'x') {return false;}
+
       return true;
     }
   }
 
   // rooks
-  if(piece.type == 'r') {
-    if((fromLine == toLine) != (fromColumn == toColumn)) {
+  if (piece.type == 'r') {
+    if ((fromLine == toLine) != (fromColumn == toColumn)) {
 
       // check for obstacles in the way
       int horizontalSteps = 0;
       int verticalSteps = 0;
-      if(fromLine>toLine)     {verticalSteps--;} // down
-      if(fromLine<toLine)     {verticalSteps++;} // up
-      if(fromColumn>toColumn) {horizontalSteps--;} // left
-      if(fromColumn<toColumn) {horizontalSteps++;} // right
+      if (fromLine > toLine)     {verticalSteps--;}   // down
+      if (fromLine < toLine)     {verticalSteps++;}   // up
+      if (fromColumn > toColumn) {horizontalSteps--;} // left
+      if (fromColumn < toColumn) {horizontalSteps++;} // right
 
       // so it doesnt start on its own squqre
-      L+=verticalSteps;
-      C+=horizontalSteps;
+      L += verticalSteps;
+      C += horizontalSteps;
 
-      while(L != toLine || C != toColumn) {
-        if(board[L][C].piece.type != 'x') {return false;}
-        L+=verticalSteps;
-        C+=horizontalSteps;
+      while (L != toLine || C != toColumn) {
+        if (board[L][C].piece.type != 'x') {return false;}
+        L += verticalSteps;
+        C += horizontalSteps;
       }
 
       return true;
@@ -202,47 +219,108 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
   }
 
   // knight
-  if(piece.type == 'n') {
+  if (piece.type == 'n') {
     //left right
-    if(fromColumn-toColumn == 2 || fromColumn-toColumn == -2) {
-      if(fromLine-toLine == 1 || fromLine-toLine == -1) {
+    if (fromColumn - toColumn == 2 || fromColumn - toColumn == -2) {
+      if (fromLine - toLine == 1 || fromLine - toLine == -1) {
         return true;
       }
     }
     //up down
-    if(fromLine-toLine == 2 || fromLine-toLine == -2) {
-      if(fromColumn-toColumn == 1 || fromColumn-toColumn == -1) {
+    if (fromLine - toLine == 2 || fromLine - toLine == -2) {
+      if (fromColumn - toColumn == 1 || fromColumn - toColumn == -1) {
         return true;
       }
     }
   }
 
   // bishop
-  if(piece.type == 'b') {
-    if(abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes absolute value -5 -> 5
+  if (piece.type == 'b') {
+    if (abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes absolute value -5 -> 5
+
+      // check for obstacles in the way
+      int horizontalSteps = 0;
+      int verticalSteps = 0;
+      if (fromLine > toLine && fromColumn < toColumn) {verticalSteps--; horizontalSteps++;} // down right
+      if (fromLine < toLine && fromColumn < toColumn) {verticalSteps++; horizontalSteps++;} // up right
+      if (fromLine > toLine && fromColumn > toColumn) {verticalSteps--; horizontalSteps--;} // down left
+      if (fromLine < toLine && fromColumn > toColumn) {verticalSteps++; horizontalSteps--;} // up left
+
+      // so it doesnt start on its own squqre
+      L += verticalSteps;
+      C += horizontalSteps;
+
+      while (L != toLine || C != toColumn) {
+        if (board[L][C].piece.type != 'x') {return false;}
+        L += verticalSteps;
+        C += horizontalSteps;
+      }
+
       return true;
     }
   }
 
   // king
-  if(piece.type == 'k') {
-    if((abs(fromColumn - toColumn) < 2) && (abs(fromLine - toLine) < 2)) {
+  if (piece.type == 'k') {
+    if ((abs(fromColumn - toColumn) < 2) && (abs(fromLine - toLine) < 2)) {
       return true;
     }
   }
 
   // queen
-  if(piece.type == 'q') {
+  if (piece.type == 'q') {
+
+    int horizontalSteps = 0;
+    int verticalSteps = 0;
+
     // rook
-    if((fromLine == toLine) != (fromColumn == toColumn)) {
+    if ((fromLine == toLine) != (fromColumn == toColumn)) {
+
+      // check for obstacles in the way
+
+      if (fromLine > toLine)     {verticalSteps--;}   // down
+      if (fromLine < toLine)     {verticalSteps++;}   // up
+      if (fromColumn > toColumn) {horizontalSteps--;} // left
+      if (fromColumn < toColumn) {horizontalSteps++;} // right
+
+      // so it doesnt start on its own squqre
+      L += verticalSteps;
+      C += horizontalSteps;
+
+      while (L != toLine || C != toColumn) {
+        if (board[L][C].piece.type != 'x') {return false;}
+        L += verticalSteps;
+        C += horizontalSteps;
+      }
+
       return true;
     }
+
     // bishop
-    if(abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes sign -5 -> 5
+    if (abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes absolute value -5 -> 5
+
+      // check for obstacles in the way
+
+      if (fromLine > toLine && fromColumn < toColumn) {verticalSteps--; horizontalSteps++;} // down right
+      if (fromLine < toLine && fromColumn < toColumn) {verticalSteps++; horizontalSteps++;} // up right
+      if (fromLine > toLine && fromColumn > toColumn) {verticalSteps--; horizontalSteps--;} // down left
+      if (fromLine < toLine && fromColumn > toColumn) {verticalSteps++; horizontalSteps--;} // up left
+
+      // so it doesnt start on its own squqre
+      L += verticalSteps;
+      C += horizontalSteps;
+
+      while (L != toLine || C != toColumn) {
+        if (board[L][C].piece.type != 'x') {return false;}
+        L += verticalSteps;
+        C += horizontalSteps;
+      }
+
       return true;
     }
+
     // 1 step
-    if((abs(fromColumn - toColumn) < 2) && (abs(fromLine - toLine) < 2)) {
+    if ((abs(fromColumn - toColumn) < 2) && (abs(fromLine - toLine) < 2)) {
       return true;
     }
   }
@@ -252,10 +330,22 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
 
 vector<vector<Field>> movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn) {
 
-  if(board[fromLine][fromColumn].piece.type == 'x') {cout << "no piece there" << endl; return board;} // moving empty field 
-  if(board[toLine][toColumn].piece.type != 'x' && board[toLine][toColumn].piece.isWhite == board[fromLine][fromColumn].piece.isWhite) {cout << "cannot take your own piece" << endl; return board;}
+  // moving empty field
+  if (board[fromLine][fromColumn].piece.type == 'x') {
+    cout << "no piece there" << endl;
+    return board;
+  }
 
-  if(isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn) != true) {cout << "illegal" << endl; return board;};
+  if (board[toLine][toColumn].piece.type != 'x' &&
+      board[toLine][toColumn].piece.isWhite == board[fromLine][fromColumn].piece.isWhite) {
+    cout << "cannot take your own piece" << endl;
+    return board;
+  }
+
+  if (isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn) != true) {
+    cout << "illegal" << endl;
+    return board;
+  };
 
   board[toLine][toColumn].piece = board[fromLine][fromColumn].piece;
   board[toLine][toColumn].piece.wasMoved = true;
@@ -274,111 +364,119 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board) {
   string userInput;
   vector<int> moves;
   cout << "\nyour turn: ";
-  getline(cin,userInput);
+  getline(cin, userInput);
 
   // convert user input into ints
-  for(char c : userInput) {
-    if(c >= '1' && c <= '8') {moves.push_back(int(c)-49);} // converts to line
-    if(c >= 'a' && c <= 'h') {moves.push_back(int(c)-97);} // converts to column
+  for (char c : userInput) {
+    if (c >= '1' && c <= '8') {moves.push_back(int(c) - 49);} // converts to line
+    if (c >= 'a' && c <= 'h') {moves.push_back(int(c) - 97);} // converts to column
   }
 
-  if(moves.size() == 2) { // move to
-    
+  if (moves.size() == 2) { // move to
+
   }
-  else if(moves.size() == 4) { // move from to 
+  else if (moves.size() == 4) { // move from to
     board = movePiece(board, moves[1], moves[0], moves[3], moves[2]); // a2a3 column line -> column line (1032)
   }
 
-  this_thread::sleep_for(500ms); 
+  this_thread::sleep_for(500ms);
 
   return board;
 }
 
 vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean this up later
 
-  for(int line = 0; line < board.size(); line++) {
-    for(int column = 0; column < board[0].size(); column++) {
+  for (int line = 0; line < board.size(); line++) {
+    for (int column = 0; column < board[0].size(); column++) {
+
       // black pieces
 
-      if(line == 0) {
+      if (line == 0) {
         // rooks
-        if(column == 0 || column == 7) 
+        if (column == 0 || column == 7)
           board[line][column].piece.type = 'r';
-          board[line][column].piece.isWhite = false;
+        board[line][column].piece.isWhite = false;
+
         // knight
-        if(column == 1 || column == 6) 
+        if (column == 1 || column == 6)
           board[line][column].piece.type = 'n';
-          board[line][column].piece.isWhite = false;
+        board[line][column].piece.isWhite = false;
+
         // bishops
-        if(column == 2 || column == 5) 
+        if (column == 2 || column == 5)
           board[line][column].piece.type = 'b';
-          board[line][column].piece.isWhite = false;
+        board[line][column].piece.isWhite = false;
+
         // queen
-        if(column == 3) {
+        if (column == 3) {
           board[line][column].piece.type = 'q';
-          board[line][column].piece.isWhite = false; 
+          board[line][column].piece.isWhite = false;
         }
+
         // king
-        if(column == 4) {
+        if (column == 4) {
           board[line][column].piece.type = 'k';
-          board[line][column].piece.isWhite = false; 
+          board[line][column].piece.isWhite = false;
         }
       }
 
       // pawns
-      if(line == 1) {
+      if (line == 1) {
         board[line][column].piece.type = 'p';
         board[line][column].piece.isWhite = false;
       }
 
       // white pieces
 
-      if(line == 7) {
+      if (line == 7) {
         // rooks
-        if(column == 0 || column == 7) 
+        if (column == 0 || column == 7)
           board[line][column].piece.type = 'r';
-          board[line][column].piece.isWhite = true;
+        board[line][column].piece.isWhite = true;
+
         // knight
-        if(column == 1 || column == 6) 
+        if (column == 1 || column == 6)
           board[line][column].piece.type = 'n';
-          board[line][column].piece.isWhite = true;
+        board[line][column].piece.isWhite = true;
+
         // bishops
-        if(column == 2 || column == 5) 
+        if (column == 2 || column == 5)
           board[line][column].piece.type = 'b';
-          board[line][column].piece.isWhite = true;
+        board[line][column].piece.isWhite = true;
+
         // queen
-        if(column == 3) {
+        if (column == 3) {
           board[line][column].piece.type = 'q';
-          board[line][column].piece.isWhite = true; 
+          board[line][column].piece.isWhite = true;
         }
+
         // king
-        if(column == 4) {
+        if (column == 4) {
           board[line][column].piece.type = 'k';
-          board[line][column].piece.isWhite = true; 
+          board[line][column].piece.isWhite = true;
         }
       }
 
       // pawns
-      if(line == 6) {
+      if (line == 6) {
         board[line][column].piece.type = 'p';
         board[line][column].piece.isWhite = true;
       }
 
       // values
-      if(board[line][column].piece.type == 'p') {board[line][column].piece.value = 1;}
-      if(board[line][column].piece.type == 'n') {board[line][column].piece.value = 3;}
-      if(board[line][column].piece.type == 'k') {board[line][column].piece.value = 0;}
-      if(board[line][column].piece.type == 'q') {board[line][column].piece.value = 9;}
-      if(board[line][column].piece.type == 'r') {board[line][column].piece.value = 5;}
-      if(board[line][column].piece.type == 'b') {board[line][column].piece.value = 3;}
-
+      if (board[line][column].piece.type == 'p') {board[line][column].piece.value = 1;}
+      if (board[line][column].piece.type == 'n') {board[line][column].piece.value = 3;}
+      if (board[line][column].piece.type == 'k') {board[line][column].piece.value = 0;}
+      if (board[line][column].piece.type == 'q') {board[line][column].piece.value = 9;}
+      if (board[line][column].piece.type == 'r') {board[line][column].piece.value = 5;}
+      if (board[line][column].piece.type == 'b') {board[line][column].piece.value = 3;}
     }
   }
   return board;
 }
 
 void gameLoop(vector<vector<Field>> board) {
-  while(true) {
+  while (true) {
     drawBoard(board);
     board = inputHandling(board);
   }
