@@ -178,6 +178,25 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
   // rooks
   if(piece.type == 'r') {
     if((fromLine == toLine) != (fromColumn == toColumn)) {
+
+      // check for obstacles in the way
+      int horizontalSteps = 0;
+      int verticalSteps = 0;
+      if(fromLine>toLine)     {verticalSteps--;} // down
+      if(fromLine<toLine)     {verticalSteps++;} // up
+      if(fromColumn>toColumn) {horizontalSteps--;} // left
+      if(fromColumn<toColumn) {horizontalSteps++;} // right
+
+      // so it doesnt start on its own squqre
+      L+=verticalSteps;
+      C+=horizontalSteps;
+
+      while(L != toLine || C != toColumn) {
+        if(board[L][C].piece.type != 'x') {return false;}
+        L+=verticalSteps;
+        C+=horizontalSteps;
+      }
+
       return true;
     }
   }
