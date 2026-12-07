@@ -192,7 +192,6 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
     return false;
   }
 
-
   int L = fromLine;
   int C = fromColumn;
 
@@ -502,6 +501,28 @@ Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
   return bestMoves[rand() % bestMoves.size()];
 }
 
+Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
+  // finds valid move to a positoin
+  // if > 1 ask for piece
+  // else break and recursively call inputHandling 
+    // will fix ts soon bc recursive calling is bad for memory
+
+  Move move;
+
+  vector<Move> moves = getMoves(board, true);
+  vector<Move> validMoves;
+
+  for(int i = 0; i<moves.size(); i++) {
+    if(moves[i].toColumn == toColumn && moves[i].toLine == toLine) {
+      validMoves.push_back(moves[i]);
+    }
+  }
+
+  if(moves.size() != 1) {cout << "error";}
+
+  return validMoves[0];
+}
+
 vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTurn) {
 
   Turn turn;
@@ -532,7 +553,8 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
     }
 
     if (moves.size() == 2) { // move to
-
+      Move move = findMove(board, moves[3], moves[2]);
+      turn = movePiece(board, move.fromLine, move.fromColumn, move.toLine, move.toColumn, true);
     }
     else if (moves.size() == 4) { // move from to
       turn = movePiece(board, moves[1], moves[0], moves[3], moves[2], playersTurn); // a2a3 column line -> column line (1032)
