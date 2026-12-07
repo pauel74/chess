@@ -434,13 +434,24 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
   };
 
   turn.legal = true;
+  
+  // pawn promotion to queen
+  if(board[fromLine][fromColumn].piece.type == 'p') {
+    if(toLine == 0 && board[fromLine][fromColumn].piece.isWhite || toLine == 7 && !board[fromLine][fromColumn].piece.isWhite) {
+      board[fromLine][fromColumn].piece.type = 'q';
+      board[fromLine][fromColumn].piece.value = 9;
+    }
+  }
 
+  // copy piece
   board[toLine][toColumn].piece = board[fromLine][fromColumn].piece;
   board[toLine][toColumn].piece.wasMoved = true;
 
+  // clear old position
   board[fromLine][fromColumn].piece.type = 'x';
   board[fromLine][fromColumn].piece.value = 0;
   board[fromLine][fromColumn].piece.wasMoved = false;
+
 
   turn.board = board;
 
@@ -451,8 +462,8 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
 // finds the best move for the ai
 Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
   Turn turn;
-  int bestScoreFar = INT_MIN;
-  Move bestMoveSoFar;
+  int bestInt = INT_MIN;
+  Move best;
 
   vector<Move> bestMoves; // all moves with the best score
   vector<vector<Field>> boardBackup = board;
@@ -466,31 +477,29 @@ Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
 
     int score = evaluate(board, false);
 
-    if(score >= bestScoreFar) {
-      bestMoveSoFar.fromColumn = moves[i].fromColumn;
-      bestMoveSoFar.fromLine = moves[i].fromLine;
-      bestMoveSoFar.toColumn = moves[i].toColumn;
-      bestMoveSoFar.toLine = moves[i].toLine;
+    if(score >= bestInt) {
+      best.fromColumn = moves[i].fromColumn;
+      best.fromLine = moves[i].fromLine;
+      best.toColumn = moves[i].toColumn;
+      best.toLine = moves[i].toLine;
 
       // better move found
-      if(score > bestScoreFar) {
+      if(score > bestInt) {
         bestMoves.clear();
-        bestMoves.push_back(bestMoveSoFar);
+        bestMoves.push_back(best);
       }
 
       // equally good move
-      else if(score == bestScoreFar) {
-        bestMoves.push_back(bestMoveSoFar);
+      else if(score == bestInt) {
+        bestMoves.push_back(best);
       }
 
-      bestScoreFar = evaluate(board, false);
+      bestInt = evaluate(board, false);
     }
   }
 
   // pick a random one
-  bestMoveSoFar = bestMoves[rand() % bestMoves.size()];
-
-  return bestMoveSoFar;
+  return bestMoves[rand() % bestMoves.size()];
 }
 
 vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTurn) {
