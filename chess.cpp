@@ -60,6 +60,10 @@ void drawBoard(vector<vector<Field>> board) {
     }
   }
 
+    // end game
+    if((scoreWhite-scoreBlack)>500) {system("clear"); cout << "\033[32m" << "YOU WON!" << cReset << endl; this_thread::sleep_for(3000ms); exit(0);}
+    if((scoreWhite-scoreBlack)<-500) {system("clear"); cout << "\033[31m" << "YOU LOST!" << cReset << endl; this_thread::sleep_for(3000ms); exit(0);}
+
   for (int line = 0; line < board.size(); line++) {
     cout << line + 1 << " ";
     for (int column = 0; column < board[0].size(); column++) {
@@ -113,13 +117,7 @@ void drawBoard(vector<vector<Field>> board) {
       if ((scoreWhite - scoreBlack) <= -1) {cout << "\033[31m";} // red
       cout << scoreWhite-scoreBlack << cReset;
     }
-    /*
-    if (line == 2) {
-      cout << "\tHISTORY:";
-    }
-    if (line > 2) {
-      cout << "\t...";
-    }*/
+
     cout << endl;
 
     cout << "\033[J"; // clears everything below
