@@ -518,13 +518,37 @@ Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
     }
   }
 
+  Move invalid;
+  invalid.fromColumn = -1;
+  
   if(validMoves.size() == 0) {
-
-    Move invalid;
-    invalid.fromColumn = -1;
     return invalid;
   }
 
+  if(validMoves.size() > 1) {
+    for(int i = 0; i<validMoves.size(); i++) {
+      cout << "[" << i+1 << "] ";
+      cout << board[validMoves[i].fromLine][validMoves[i].fromColumn].piece.type << " ";
+
+      char column = 'a' + validMoves[i].fromColumn; // converts to column
+
+      cout << column;
+      cout << (validMoves[i].fromLine)+1 << endl;
+
+    }
+    int choice;
+    cin >> choice;
+
+    if (cin.fail()) {
+      cin.clear();
+      cin.ignore(10000, '\n');
+      return invalid;
+    }
+    cin.ignore(10000, '\n'); // otherwise \n stays in input buffer making your turn being shown twice
+    choice--;
+    if(choice > validMoves.size() || choice < 0) {return invalid;}
+    else {return validMoves[choice];}
+  }
   return validMoves[0];
 }
 
