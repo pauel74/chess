@@ -518,7 +518,12 @@ Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
     }
   }
 
-  if(moves.size() != 1) {cout << "error";}
+  if(validMoves.size() == 0) {
+
+    Move invalid;
+    invalid.fromColumn = -1;
+    return invalid;
+  }
 
   return validMoves[0];
 }
@@ -553,8 +558,13 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
     }
 
     if (moves.size() == 2) { // move to
-      Move move = findMove(board, moves[3], moves[2]);
-      turn = movePiece(board, move.fromLine, move.fromColumn, move.toLine, move.toColumn, true);
+      Move move = findMove(board, moves[1], moves[0]);
+      if(move.fromColumn != -1) {
+        turn = movePiece(board, move.fromLine, move.fromColumn, move.toLine, move.toColumn, true);
+      }
+      else {
+        movePiece(board, 0, 0, 0, 0, true);
+      }
     }
     else if (moves.size() == 4) { // move from to
       turn = movePiece(board, moves[1], moves[0], moves[3], moves[2], playersTurn); // a2a3 column line -> column line (1032)
