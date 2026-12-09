@@ -1,3 +1,6 @@
+# Minimax Chess
+<img width="500" height="350" alt="image" src="https://github.com/user-attachments/assets/2e1677ee-9630-4fc3-bc44-ce310fd19a0f" />
+
 ## Installation
 ### Clone repo
 ```bash
@@ -24,4 +27,4 @@ Value|Strength
 |0| grabs any piece
 |1| sees your answer to its move
 |2| a bit harder but noticeably slower
->everything beyond is extremely slow atp
+>everything beyond is yet extremely slow
