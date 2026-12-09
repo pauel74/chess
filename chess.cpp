@@ -611,7 +611,7 @@ Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
     }
     cin.ignore(10000, '\n'); // otherwise \n stays in input buffer making your turn being shown twice
     choice--;
-    if(choice > validMoves.size() || choice < 0) {return invalid;}
+    if(choice >= validMoves.size() || choice < 0) {return invalid;}
     else {return validMoves[choice];}
   }
   return validMoves[0];
