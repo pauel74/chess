@@ -1,5 +1,5 @@
 # Minimax Chess
-<img width="500" height="350" alt="image" src="https://github.com/user-attachments/assets/2e1677ee-9630-4fc3-bc44-ce310fd19a0f" />
+<img width="500" height="350" alt="736016381-2e1677ee-9630-4fc3-bc44-ce310fd19a0f (1)" src="https://github.com/user-attachments/assets/dc7c542b-bc69-4d46-aa39-8fd697681963" />
 
 ## Installation
 ### Clone repo
