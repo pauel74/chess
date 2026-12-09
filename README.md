@@ -9,10 +9,11 @@ cd chess/
 ```
 ### Compile and run
 ```bash
-g++ chess.cpp -o chess && ./chess
+# compile with optimizations
+g++ -O2 chess.cpp -o chess && ./chess
 ```
 >i suggest increasing the font size a little bit (e.g. with kitty)
-`g++ chess.cpp -o chess && kitty -o font_size=25 ./chess`
+`- g++ -O2 chess.cpp -o chess && kitty -o font_size=25 ./chess`
 ### Evaluation
 
 - **Material:** piece value × 5 (pawn 5, knight/bishop 15, rook 25, queen 45, king 5000)
