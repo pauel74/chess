@@ -15,6 +15,8 @@ const string cBlackBG = "\033[48;5;65m";
 const string cBlackPiece = "\033[30m";
 const string cWhitePiece = "\033[37m";
 
+int searchDepth = 1;
+
 struct Piece {
   bool wasMoved = false;
   bool isWhite;
@@ -103,8 +105,7 @@ void drawBoard(vector<vector<Field>> board) {
       cout << "\tMINIMAX CHESS";
     }
     if (line == 1) {
-      cout << "\tmade by \033[33mpauel74" << cReset;
-    }
+      cout << "\tmade by \033]8;;https://github.com/pauel74\033\\\033[33mpauel74\033]8;;\033\\" << cReset;    }
     if (line == 2) {
       cout << "\t\033[90m---------------" << cReset;
     }
@@ -123,7 +124,7 @@ void drawBoard(vector<vector<Field>> board) {
       }
     }
     if (line == 6) {
-      cout << "\033[90m" << "\tDepth: 2" << cReset;
+      cout << "\033[90m" << "\tDepth: " << searchDepth + 1 << cReset;
     }
 
     cout << endl;
@@ -520,7 +521,7 @@ Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
     turn = movePiece(board, moves[i].fromLine, moves[i].fromColumn, moves[i].toLine, moves[i].toColumn, false);
     board = turn.board;
 
-    int score = minimax(board, 1, false);
+    int score = minimax(board, searchDepth, false);
 
     if(score >= bestInt) {
       best.fromColumn = moves[i].fromColumn;
@@ -570,15 +571,16 @@ Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
 
   if(validMoves.size() > 1) {
     for(int i = 0; i<validMoves.size(); i++) {
-      cout << "[" << i+1 << "] ";
+      cout << "\033[90m" << "[" << i+1 << "] ";
       cout << board[validMoves[i].fromLine][validMoves[i].fromColumn].piece.icon << " ";
 
       char column = 'a' + validMoves[i].fromColumn; // converts to column
 
       cout << column;
-      cout << (validMoves[i].fromLine)+1 << endl;
+      cout << (validMoves[i].fromLine)+1 << endl << cReset;
 
     }
+
     int choice;
     cin >> choice;
 
@@ -595,7 +597,7 @@ Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
   return validMoves[0];
 }
 
-vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTurn) {
+vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTurn, bool firstStart) {
 
   Turn turn;
 
@@ -616,8 +618,37 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
     }
 
     cout << "\033[?25l";  // hide cursor
-    cout << "\nyour turn: ";
+
+    if(firstStart) {
+      cout << "\n\033[1mWelcome to Minimax Chess!\033[0m" << endl;
+      cout << "\033[90m-------------------------------" << cReset << endl;
+      cout << "Type your move, e.g. \033[33me5\033[0m or \033[33me7e5\033[0m" << endl;
+      cout << "Commands: \033[33mexit\033[0m, \033[33mdepth\033[0m" << endl;
+      firstStart = false;
+    }
+
+    cout << "\n> ";
     getline(cin, userInput);
+
+    // excpetions
+
+    if(userInput == "exit") {
+      exit(0);
+    }
+    else if(userInput == "depth") {
+
+      cout << "\n[0] \033[33mgrabs any piece\033[0m\n"
+      "[1] \033[33msees your answer to its move\033[0m\n"
+      "[2] \033[33ma bit harder but noticeably slower\033[0m\n";
+      cout << "\033[90meverything beyond is yet extremely slow\n" << cReset << "\n> ";
+      cin >> searchDepth;
+
+      if (cin.fail()) { 
+        cin.clear();
+        cin.ignore(10000, '\n');
+      }
+      cin.ignore(10000, '\n');
+    }
 
     // convert user input into ints
     for (char c : userInput) {
@@ -727,6 +758,7 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
 }
 
 void gameLoop(vector<vector<Field>> board) {
+  bool firstStart = true;
   int count = 0;
   bool playersTurn;
   while (true) {
@@ -734,7 +766,8 @@ void gameLoop(vector<vector<Field>> board) {
     if(count % 2 == 0) {playersTurn = true;}
     else {playersTurn = false;}
     count++;
-    board = inputHandling(board, playersTurn);
+    board = inputHandling(board, playersTurn, firstStart);
+    firstStart = false;
   }
 }
 
