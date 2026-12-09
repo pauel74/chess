@@ -409,10 +409,30 @@ int evaluate(vector<vector<Field>> board, bool isWhite) {
   for (int line = 0; line < board.size(); line++) {
     for (int column = 0; column < board[0].size(); column++) {
       if (board[line][column].piece.isWhite && board[line][column].piece.type != 'x') {
-        scoreWhite += board[line][column].piece.value;
+
+        scoreWhite += (board[line][column].piece.value)*5;
+
+        if(board[line][column].piece.value == 1) {
+          scoreWhite += (7-line)-2;
+        } // developing pawns
+
+        if(board[line][column].piece.value == 3 && line != 7) {scoreWhite+=3;} // developed bishop and knight
+
+        if((column > 2 && column < 5) && (line > 2 && line < 5) && board[line][column].piece.type != 'k') {scoreWhite+=3;} // bonus for center pieces
+        if((column > 1 && column < 6) && (line > 2 && line < 5) && board[line][column].piece.type != 'k') {scoreWhite++;} // small bonus for near pieces
       }
-      else if (board[line][column].piece.isWhite == false && board[line][column].piece.type != 'x') {
-        scoreBlack += board[line][column].piece.value;
+      else if (!board[line][column].piece.isWhite && board[line][column].piece.type != 'x') {
+
+        scoreBlack += (board[line][column].piece.value)*5;
+
+        if(board[line][column].piece.value == 1) {
+          scoreBlack += line-2;
+        } // developing pawns
+
+        if(board[line][column].piece.value == 3 && line != 0) {scoreBlack+=3;} // developed bishop and knight
+
+        if((column > 2 && column < 5) && (line > 2 && line < 5) && board[line][column].piece.type != 'k') {scoreBlack+=3;} // bonus for center pieces
+        if((column > 1 && column < 6) && (line > 2 && line < 5) && board[line][column].piece.type != 'k') {scoreBlack++;} // small bonus for near pieces
       }
     }
   }
