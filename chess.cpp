@@ -20,6 +20,7 @@ struct Piece {
   bool isWhite;
   char type = 'x';
   int value = 0;
+  string icon;
 };
 
 struct Field {
@@ -108,18 +109,21 @@ void drawBoard(vector<vector<Field>> board) {
       cout << "\t\033[90m---------------" << cReset;
     }
     bool gameOver = false;
-    if (line == 3) {
-
+    if (line == 4) {
+      
       // end game
       if((scoreWhite-scoreBlack)>500) {cout << "\t\033[32m" << "YOU WON!" << cReset;}
       else if((scoreWhite-scoreBlack)<-500) {cout << "\t\033[31m" << "YOU LOST!" << cReset;}
-
+      
       else {
         cout << "\tScore: ";
         if ((scoreWhite - scoreBlack) >= 1)  {cout << "\033[32m";} // green
         if ((scoreWhite - scoreBlack) <= -1) {cout << "\033[31m";} // red
         cout << scoreWhite-scoreBlack << cReset;
       }
+    }
+    if (line == 6) {
+      cout << "\033[90m" << "\tDepth: 2" << cReset;
     }
 
     cout << endl;
@@ -389,26 +393,17 @@ vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
             move.toLine = line2;
             moves.push_back(move);
             legalMoves++; 
-
-            /* debug
-            cout << "c" << column+1 << "l" << line+1 << " -> " << "c" << column2+1 << "l" << line2+1 << "  ";
-            debugLine++;
-            if(debugLine == 5) {cout << endl; debugLine = 0;}
-            */
-
           }
         }
       }
     }
   }
-  // cout << "\n\n" << "Legal Moves: " << legalMoves << endl;
   return moves;
 }
 
 int evaluate(vector<vector<Field>> board, bool isWhite) {
   // scores
-  int scoreWhite = 0;
-  int scoreBlack = 0;
+  int scoreWhite = 0; int scoreBlack = 0;
 
   for (int line = 0; line < board.size(); line++) {
     for (int column = 0; column < board[0].size(); column++) {
@@ -442,6 +437,7 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
   if(board[fromLine][fromColumn].piece.type == 'p') {
     if(toLine == 0 && board[fromLine][fromColumn].piece.isWhite || toLine == 7 && !board[fromLine][fromColumn].piece.isWhite) {
       board[fromLine][fromColumn].piece.type = 'q';
+      board[fromLine][fromColumn].piece.icon = "♛\uFE0E";
       board[fromLine][fromColumn].piece.value = 9;
     }
   }
@@ -462,6 +458,52 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
   return turn;
 }
 
+int minimax(vector<vector<Field>> board, int depth, bool isAI) {
+
+  int best;
+
+  // dont look further if king was captured
+  int score = evaluate(board, false);
+  if (depth == 0 || score > 500 || score < -500) {
+    return score;
+  }
+
+  // evaluate score if depth == 0
+  if (depth == 0) {
+    return evaluate(board, false);
+  }
+
+  // start value is worst possible condition for both sides
+  if (isAI) {
+    best = INT_MIN; // AI looks for highest score
+  } else {
+    best = INT_MAX; // player looks for the lowest score
+  }
+
+  // get moves
+  vector<Move> moves = getMoves(board, !isAI);
+  if (moves.empty()) {return score;}
+
+  for (int i = 0; i < moves.size(); i++) {
+    Move currentMove = moves[i];
+
+    // try move
+    Turn t = movePiece(board, currentMove.fromLine, currentMove.fromColumn, currentMove.toLine, currentMove.toColumn, !isAI);
+
+    int score = minimax(t.board, depth - 1, !isAI);
+
+    // keep best score
+    if (isAI && score > best) {
+      best = score;
+    }
+    if (!isAI && score < best) {
+      best = score;
+    }
+  }
+
+  return best;
+}
+
 // finds the best move for the ai
 Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
   Turn turn;
@@ -478,7 +520,7 @@ Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
     turn = movePiece(board, moves[i].fromLine, moves[i].fromColumn, moves[i].toLine, moves[i].toColumn, false);
     board = turn.board;
 
-    int score = evaluate(board, false);
+    int score = minimax(board, 1, false);
 
     if(score >= bestInt) {
       best.fromColumn = moves[i].fromColumn;
@@ -497,7 +539,7 @@ Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
         bestMoves.push_back(best);
       }
 
-      bestInt = evaluate(board, false);
+      bestInt = score;
     }
   }
 
@@ -506,10 +548,7 @@ Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
 }
 
 Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
-  // finds valid move to a positoin
-  // if > 1 ask for piece
-  // else break and recursively call inputHandling 
-    // will fix ts soon bc recursive calling is bad for memory
+  // finds valid move to a position
 
   Move move;
 
@@ -532,7 +571,7 @@ Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
   if(validMoves.size() > 1) {
     for(int i = 0; i<validMoves.size(); i++) {
       cout << "[" << i+1 << "] ";
-      cout << board[validMoves[i].fromLine][validMoves[i].fromColumn].piece.type << " ";
+      cout << board[validMoves[i].fromLine][validMoves[i].fromColumn].piece.icon << " ";
 
       char column = 'a' + validMoves[i].fromColumn; // converts to column
 
@@ -569,9 +608,10 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
 
     // opponent ai
     if(!playersTurn) {
+      cout << "\033[90m" << "\nthinking..." << endl << cReset;
       Move best = bestMove(getMoves(board, playersTurn), board);
       turn = movePiece(board, best.fromLine, best.fromColumn, best.toLine, best.toColumn, false);
-      this_thread::sleep_for(500ms);  // waits a bit
+      // this_thread::sleep_for(250ms);  // waits a bit
       return turn.board;
     }
 
@@ -612,29 +652,26 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
         // rooks
         if (column == 0 || column == 7)
           board[line][column].piece.type = 'r';
-        board[line][column].piece.isWhite = false;
-
+        
         // knight
         if (column == 1 || column == 6)
           board[line][column].piece.type = 'n';
-        board[line][column].piece.isWhite = false;
 
         // bishops
         if (column == 2 || column == 5)
           board[line][column].piece.type = 'b';
-        board[line][column].piece.isWhite = false;
 
         // queen
         if (column == 3) {
           board[line][column].piece.type = 'q';
-          board[line][column].piece.isWhite = false;
         }
 
         // king
         if (column == 4) {
           board[line][column].piece.type = 'k';
-          board[line][column].piece.isWhite = false;
         }
+
+        board[line][column].piece.isWhite = false;
       }
 
       // pawns
@@ -649,29 +686,26 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
         // rooks
         if (column == 0 || column == 7)
           board[line][column].piece.type = 'r';
-        board[line][column].piece.isWhite = true;
 
         // knight
         if (column == 1 || column == 6)
           board[line][column].piece.type = 'n';
-        board[line][column].piece.isWhite = true;
 
         // bishops
         if (column == 2 || column == 5)
           board[line][column].piece.type = 'b';
-        board[line][column].piece.isWhite = true;
 
         // queen
         if (column == 3) {
           board[line][column].piece.type = 'q';
-          board[line][column].piece.isWhite = true;
         }
 
         // king
         if (column == 4) {
           board[line][column].piece.type = 'k';
-          board[line][column].piece.isWhite = true;
         }
+
+        board [line][column].piece.isWhite = true;
       }
 
       // pawns
@@ -680,13 +714,13 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
         board[line][column].piece.isWhite = true;
       }
 
-      // values
-      if (board[line][column].piece.type == 'p') {board[line][column].piece.value = 1;}
-      if (board[line][column].piece.type == 'n') {board[line][column].piece.value = 3;}
-      if (board[line][column].piece.type == 'k') {board[line][column].piece.value = 1000;}
-      if (board[line][column].piece.type == 'q') {board[line][column].piece.value = 9;}
-      if (board[line][column].piece.type == 'r') {board[line][column].piece.value = 5;}
-      if (board[line][column].piece.type == 'b') {board[line][column].piece.value = 3;}
+      // values and icons
+      if (board[line][column].piece.type == 'p') {board[line][column].piece.value = 1; board[line][column].piece.icon = "♟\uFE0E";}
+      if (board[line][column].piece.type == 'n') {board[line][column].piece.value = 3; board[line][column].piece.icon = "♞\uFE0E";}
+      if (board[line][column].piece.type == 'k') {board[line][column].piece.value = 1000; board[line][column].piece.icon = "♚\uFE0E";}
+      if (board[line][column].piece.type == 'q') {board[line][column].piece.value = 9; board[line][column].piece.icon = "♛\uFE0E";}
+      if (board[line][column].piece.type == 'r') {board[line][column].piece.value = 5; board[line][column].piece.icon = "♜\uFE0E";}
+      if (board[line][column].piece.type == 'b') {board[line][column].piece.value = 3; board[line][column].piece.icon = "♝\uFE0E";}
     }
   }
   return board;
