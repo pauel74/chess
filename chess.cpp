@@ -64,7 +64,7 @@ void drawBoard(vector<vector<Field>> board) {
   }
 
   for (int line = 0; line < board.size(); line++) {
-    cout << line + 1 << " ";
+    cout << 8 - line << " ";
     for (int column = 0; column < board[0].size(); column++) {
 
       // bg color
@@ -99,7 +99,7 @@ void drawBoard(vector<vector<Field>> board) {
       }
       cout << " " << cReset;
     }
-    cout << " " << line + 1;
+    cout << " " << 8 - line;
 
     if (line == 0) {
       cout << "\tMINIMAX CHESS";
@@ -446,7 +446,7 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
   Turn turn;
   // turn is illegal by default
   turn.board = board;
-
+  
   if (isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn, playersTurn) != true) {
     // illegal
     return turn;
@@ -597,7 +597,7 @@ Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
       char column = 'a' + validMoves[i].fromColumn; // converts to column
 
       cout << column;
-      cout << (validMoves[i].fromLine)+1 << endl << cReset;
+      cout << 8-(validMoves[i].fromLine) << endl << cReset;
 
     }
 
@@ -672,7 +672,7 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
 
     // convert user input into ints
     for (char c : userInput) {
-      if (c >= '1' && c <= '8') {moves.push_back(int(c) - 49);} // converts to line
+      if (c >= '1' && c <= '8') {moves.push_back('8' - c);} // converts to line
       if (c >= 'a' && c <= 'h') {moves.push_back(int(c) - 97);} // converts to column
     }
 
