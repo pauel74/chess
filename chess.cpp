@@ -14,8 +14,9 @@ const string cWhiteBG    = "\033[48;5;108m";
 const string cBlackBG    = "\033[48;5;65m";
 const string cBlackPiece = "\033[30m";
 const string cWhitePiece = "\033[37m";
+const string cCheckBG    = "\033[48;5;160m"; // red king square
 
-int searchDepth = 2;
+int searchDepth = 1;
 
 struct Piece {
   bool wasMoved = false;
@@ -42,11 +43,15 @@ struct Move {
   int toColumn;
 };
 
-void drawBoard(vector<vector<Field>> board) {
+// defined further down, used by drawBoard and isLegal
+bool isAttacked(const vector<vector<Field>>& board, int line, int column, bool byWhite);
+bool inCheck(const vector<vector<Field>>& board, bool isWhite);
+
+void drawBoard(const vector<vector<Field>>& board) {
 
   cout << "\033[H"; // instead of clearing
 
-  cout << "   a  b  c  d  e  f  g  h" << endl;
+  cout << "\033[2K" << "   a  b  c  d  e  f  g  h" << endl; // \033[2K clears the line first
 
   int scoreWhite = -1039;
   int scoreBlack = -1039;
@@ -66,11 +71,15 @@ void drawBoard(vector<vector<Field>> board) {
   }
 
   for (int line = 0; line < board.size(); line++) {
-    cout << 8 - line << " ";
+    cout << "\033[2K" << 8 - line << " "; // clear old text in this line
     for (int column = 0; column < board[0].size(); column++) {
 
-      // bg color
-      if (board[line][column].isWhite) {
+      // bg color (red if the king is in check)
+      Piece piece = board[line][column].piece;
+      if (piece.type == 'k' && isAttacked(board, line, column, !piece.isWhite)) {
+        cout << cCheckBG;
+      }
+      else if (board[line][column].isWhite) {
         cout << cWhiteBG;
       }
       else {
@@ -107,16 +116,10 @@ void drawBoard(vector<vector<Field>> board) {
       cout << "\t\033[90m---------------" << cReset;
     }
     if (line == 4) {
-
-      // end game
-      if((scoreWhite-scoreBlack)>500) {cout << "\t\033[32m" << "YOU WON!" << cReset;}
-      else if((scoreWhite-scoreBlack)<-500) {cout << "\t\033[31m" << "YOU LOST!" << cReset;}
-      else {
-        cout << "\tScore: ";
-        if ((scoreWhite - scoreBlack) >= 1)  {cout << "\033[32m";} // green
-        if ((scoreWhite - scoreBlack) <= -1) {cout << "\033[31m";} // red
-        cout << scoreWhite-scoreBlack << cReset;
-      }
+      cout << "\tScore: ";
+      if ((scoreWhite - scoreBlack) >= 1)  {cout << "\033[32m";} // green
+      if ((scoreWhite - scoreBlack) <= -1) {cout << "\033[31m";} // red
+      cout << scoreWhite-scoreBlack << cReset;
     }
     if (line == 6) {
       cout << "\033[90m" << "\tDepth: " << searchDepth + 1 << cReset;
@@ -127,14 +130,7 @@ void drawBoard(vector<vector<Field>> board) {
     cout << "\033[J"; // clears everything below
   }
 
-  cout << "   a  b  c  d  e  f  g  h" << endl;
-
-  // game over
-  if((scoreWhite-scoreBlack)>500 || (scoreWhite-scoreBlack)<-500) {
-    this_thread::sleep_for(5000ms);
-    cout << "\033[?25h"; // show cursor again
-    exit(0);
-  }
+  cout << "\033[2K" << "   a  b  c  d  e  f  g  h" << endl;
 }
 
 vector<vector<Field>> generateBoard() {
@@ -160,7 +156,7 @@ vector<vector<Field>> generateBoard() {
   return board;
 }
 
-bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromColumn, int toLine, int toColumn, bool playersTurn) { // only pieces rules
+bool isLegal(const vector<vector<Field>>& board, Piece piece, int fromLine, int fromColumn, int toLine, int toColumn, bool playersTurn) { // only pieces rules
 
   // moving empty field
   if (board[fromLine][fromColumn].piece.type == 'x') {
@@ -296,6 +292,27 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
     if ((abs(fromColumn - toColumn) < 2) && (abs(fromLine - toLine) < 2)) {
       return true;
     }
+
+    // castling: king moves 2 fields to the side
+    if (!piece.wasMoved && fromLine == toLine && abs(fromColumn - toColumn) == 2) {
+      int step = (toColumn > fromColumn) ? 1 : -1;
+      int rookColumn = (step == 1) ? 7 : 0;
+      Piece rook = board[fromLine][rookColumn].piece;
+
+      // rook must be there and not moved yet
+      if (rook.type != 'r' || rook.wasMoved || rook.isWhite != piece.isWhite) {return false;}
+
+      // all fields between king and rook must be empty
+      for (int c = fromColumn + step; c != rookColumn; c += step) {
+        if (board[fromLine][c].piece.type != 'x') {return false;}
+      }
+
+      // king may not castle out of or through check (into check is checked in movePiece)
+      if (isAttacked(board, fromLine, fromColumn, !piece.isWhite))        {return false;}
+      if (isAttacked(board, fromLine, fromColumn + step, !piece.isWhite)) {return false;}
+
+      return true;
+    }
   }
 
   // queen
@@ -352,7 +369,49 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
   return false;
 }
 
-vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
+// is this field attacked by a piece of the given color?
+bool isAttacked(const vector<vector<Field>>& board, int line, int column, bool byWhite) {
+  for (int L = 0; L < 8; L++) {
+    for (int C = 0; C < 8; C++) {
+      Piece p = board[L][C].piece;
+      if (p.type == 'x' || p.isWhite != byWhite) {continue;}
+
+      // pawns only attack diagonally forward
+      if (p.type == 'p') {
+        int forward = p.isWhite ? 1 : -1;
+        if (L - line == forward && abs(C - column) == 1) {return true;}
+        continue;
+      }
+
+      // king attacks all fields next to it
+      if (p.type == 'k') {
+        if (abs(L - line) < 2 && abs(C - column) < 2 && !(L == line && C == column)) {return true;}
+        continue;
+      }
+
+      // other pieces attack where they could move
+      if (isLegal(board, p, L, C, line, column, byWhite)) {return true;}
+    }
+  }
+  return false;
+}
+
+// is the king of this color attacked?
+bool inCheck(const vector<vector<Field>>& board, bool isWhite) {
+  for (int line = 0; line < 8; line++) {
+    for (int column = 0; column < 8; column++) {
+      Piece p = board[line][column].piece;
+      if (p.type == 'k' && p.isWhite == isWhite) {
+        return isAttacked(board, line, column, !isWhite);
+      }
+    }
+  }
+  return false;
+}
+
+Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int toLine, int toColumn, bool playersTurn);
+
+vector<Move> getMoves(const vector<vector<Field>>& board, bool isWhite) {
   Move move;
   vector<Move> moves;
 
@@ -364,7 +423,9 @@ vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
 
       for (int line2 = 0; line2 < board.size(); line2++) {
         for (int column2 = 0; column2 < board[0].size(); column2++) {
-          if(isLegal(board, board[line][column].piece, line, column, line2, column2, isWhite)) {
+          // legal move that doesnt leave the own king in check
+          if (isLegal(board, board[line][column].piece, line, column, line2, column2, isWhite) &&
+              movePiece(board, line, column, line2, column2, isWhite).legal) {
             move.fromColumn = column;
             move.toColumn = column2;
             move.fromLine = line;
@@ -378,7 +439,7 @@ vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
   return moves;
 }
 
-int evaluate(vector<vector<Field>> board, bool isWhite) {
+int evaluate(const vector<vector<Field>>& board, bool isWhite) {
   // scores
   int scoreWhite = 0;
   int scoreBlack = 0;
@@ -440,27 +501,42 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
     }
   }
 
+  char type = board[fromLine][fromColumn].piece.type;
+
+  // castling: move the rook too
+  if (type == 'k' && abs(fromColumn - toColumn) == 2) {
+    int rookFrom = (toColumn > fromColumn) ? 7 : 0;
+    int rookTo   = (toColumn > fromColumn) ? 5 : 3;
+    board[fromLine][rookTo].piece = board[fromLine][rookFrom].piece;
+    board[fromLine][rookTo].piece.wasMoved = true;
+    board[fromLine][rookFrom].piece = Piece();
+  }
+
   // copy piece
   board[toLine][toColumn].piece = board[fromLine][fromColumn].piece;
   board[toLine][toColumn].piece.wasMoved = true;
 
   // clear old position
-  board[fromLine][fromColumn].piece.type = 'x';
-  board[fromLine][fromColumn].piece.value = 0;
-  board[fromLine][fromColumn].piece.wasMoved = false;
+  board[fromLine][fromColumn].piece = Piece();
+
+  // own king may not be in check after the move
+  if (inCheck(board, playersTurn)) {
+    turn.legal = false;
+    return turn;
+  }
 
   // legal
   turn.board = board;
   return turn;
 }
 
-int minimax(vector<vector<Field>> board, int depth, bool isAI) {
+int minimax(const vector<vector<Field>>& board, int depth, bool isAI) {
 
   int best;
 
-  // stop if depth is reached or a king was captured
+  // stop if depth is reached
   int score = evaluate(board, false);
-  if (depth == 0 || score > 500 || score < -500) {
+  if (depth == 0) {
     return score;
   }
 
@@ -473,7 +549,14 @@ int minimax(vector<vector<Field>> board, int depth, bool isAI) {
 
   // get moves
   vector<Move> moves = getMoves(board, !isAI);
-  if (moves.empty()) {return score;}
+
+  // no moves: checkmate or stalemate
+  if (moves.empty()) {
+    if (inCheck(board, !isAI)) {
+      return isAI ? -10000 : 10000; // checkmate (bad for the side that cant move)
+    }
+    return 0; // stalemate
+  }
 
   for (int i = 0; i < moves.size(); i++) {
     Move currentMove = moves[i];
@@ -737,6 +820,20 @@ void gameLoop(vector<vector<Field>> board) {
 
   while (true) {
     drawBoard(board);
+
+    // game over: no legal moves left
+    if (getMoves(board, playersTurn).empty()) {
+      if (inCheck(board, playersTurn)) {
+        if (playersTurn) {cout << "\n\033[31mCHECKMATE - YOU LOST!" << cReset << endl;}
+        else             {cout << "\n\033[32mCHECKMATE - YOU WON!" << cReset << endl;}
+      }
+      else {
+        cout << "\n\033[33mSTALEMATE - DRAW" << cReset << endl;
+      }
+      cout << "\033[?25h"; // show cursor again
+      return;
+    }
+
     board = inputHandling(board, playersTurn, firstStart);
     firstStart = false;
     playersTurn = !playersTurn;

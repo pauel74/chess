@@ -3,13 +3,15 @@
 
 ### Features
 - Colored chess board in the terminal (ANSI colors, Unicode pieces)
-- Move validation for all pieces, including blocked paths
-- Short input (`e4`) or full input (`e2e4`), with a piece choice when several pieces can move there
+- Full move validation for all pieces, including blocked paths
+- Castling
 - Pawn promotion to queen
+- Check, checkmate and stalemate detection (king turns red when in check)
+- Short input (`e4`) or full input (`e2e4`), with a piece choice when several pieces can move there
 - Minimax AI with adjustable depth (`depth` command)
 - Evaluation: material, center control, piece development and pawn advancement
 - Random choice between equally good moves
-- Live score and win/lose detection
+- Live score display
 
 ## Installation
 ### Clone repo
