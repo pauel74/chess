@@ -2,7 +2,7 @@
 #include <vector>
 #include <cstdlib>
 #include <ctime>
-#include <climits> // for int min
+#include <climits> // for INT_MIN and INT_MAX
 
 #include <chrono>
 #include <thread>
@@ -10,16 +10,16 @@
 using namespace std;
 
 const string cReset      = "\033[0m";
-const string cWhiteBG = "\033[48;5;108m";
-const string cBlackBG = "\033[48;5;65m";
+const string cWhiteBG    = "\033[48;5;108m";
+const string cBlackBG    = "\033[48;5;65m";
 const string cBlackPiece = "\033[30m";
 const string cWhitePiece = "\033[37m";
 
-int searchDepth = 1;
+int searchDepth = 2;
 
 struct Piece {
   bool wasMoved = false;
-  bool isWhite;
+  bool isWhite = false;
   char type = 'x';
   int value = 0;
   string icon;
@@ -54,10 +54,12 @@ void drawBoard(vector<vector<Field>> board) {
   // scores
   for (int line = 0; line < board.size(); line++) {
     for (int column = 0; column < board[0].size(); column++) {
-      if (board[line][column].piece.isWhite && board[line][column].piece.type != 'x') {
+      if (board[line][column].piece.type == 'x') {continue;}
+
+      if (board[line][column].piece.isWhite) {
         scoreWhite += board[line][column].piece.value;
       }
-      else if (board[line][column].piece.isWhite == false && board[line][column].piece.type != 'x') {
+      else {
         scoreBlack += board[line][column].piece.value;
       }
     }
@@ -79,23 +81,17 @@ void drawBoard(vector<vector<Field>> board) {
       if (board[line][column].piece.isWhite) {
         cout << cWhitePiece;
       }
-      else if (!board[line][column].piece.isWhite) {
+      else {
         cout << cBlackPiece;
       }
 
       // piece
       cout << " ";
-      switch (board[line][column].piece.type) {
-        case 'k': cout << "♚\uFE0E"; break;
-        case 'q': cout << "♛\uFE0E"; break;
-        case 'r': cout << "♜\uFE0E"; break;
-        case 'b': cout << "♝\uFE0E"; break;
-        case 'n': cout << "♞\uFE0E"; break;
-        case 'p': cout << "♟\uFE0E"; break;
-
-        default:
-          cout << " ";
-          break;
+      if (board[line][column].piece.type == 'x') {
+        cout << " ";
+      }
+      else {
+        cout << board[line][column].piece.icon;
       }
       cout << " " << cReset;
     }
@@ -105,17 +101,16 @@ void drawBoard(vector<vector<Field>> board) {
       cout << "\tMINIMAX CHESS";
     }
     if (line == 1) {
-      cout << "\tmade by \033]8;;https://github.com/pauel74\033\\\033[33mpauel74\033]8;;\033\\" << cReset;    }
+      cout << "\tmade by \033]8;;https://github.com/pauel74\033\\\033[33mpauel74\033]8;;\033\\" << cReset;
+    }
     if (line == 2) {
       cout << "\t\033[90m---------------" << cReset;
     }
-    bool gameOver = false;
     if (line == 4) {
-      
+
       // end game
       if((scoreWhite-scoreBlack)>500) {cout << "\t\033[32m" << "YOU WON!" << cReset;}
       else if((scoreWhite-scoreBlack)<-500) {cout << "\t\033[31m" << "YOU LOST!" << cReset;}
-      
       else {
         cout << "\tScore: ";
         if ((scoreWhite - scoreBlack) >= 1)  {cout << "\033[32m";} // green
@@ -134,17 +129,17 @@ void drawBoard(vector<vector<Field>> board) {
 
   cout << "   a  b  c  d  e  f  g  h" << endl;
 
-  if((scoreWhite-scoreBlack)>500 || (scoreWhite-scoreBlack)<-500) {this_thread::sleep_for(5000ms); exit(0);}
+  // game over
+  if((scoreWhite-scoreBlack)>500 || (scoreWhite-scoreBlack)<-500) {
+    this_thread::sleep_for(5000ms);
+    cout << "\033[?25h"; // show cursor again
+    exit(0);
+  }
 }
 
 vector<vector<Field>> generateBoard() {
 
   Field field;
-  Piece piece;
-
-  string color;
-  int count = 1;
-
   vector<vector<Field>> board;
 
   // create chess board and fill it with Fields
@@ -153,25 +148,12 @@ vector<vector<Field>> generateBoard() {
 
     board.push_back(vector<Field>{});
 
-    if (line % 2 == 0) {
-      field.isWhite = true;
-    }
-    else {
-      field.isWhite = false;
-    }
+    // every line starts with the opposite color
+    field.isWhite = (line % 2 == 0);
 
     for (int column = 0; column < 8; column++) {
-
       board[line].push_back(field);
-
-      if (field.isWhite == true) {
-        field.isWhite = false;
-      }
-      else {
-        field.isWhite = true;
-      }
-
-      count++;
+      field.isWhite = !field.isWhite;
     }
   }
 
@@ -186,12 +168,12 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
   }
 
   // not players piece
-  if((board[fromLine][fromColumn].piece.isWhite && !playersTurn) || (!board[fromLine][fromColumn].piece.isWhite && playersTurn)) {
+  if (board[fromLine][fromColumn].piece.isWhite != playersTurn) {
     return false;
   }
 
   // same field
-  if(fromLine == toLine && fromColumn == toColumn) {
+  if (fromLine == toLine && fromColumn == toColumn) {
     return false;
   }
 
@@ -234,7 +216,7 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
       if (board[toLine][toColumn].piece.type != 'x' && fromColumn == toColumn) {return false;}
 
       // dont hop over pieces
-      int(moveSteps /= 2); // -2 -> -1 & 2 -> 1
+      moveSteps /= 2; // -2 -> -1 & 2 -> 1
       if (board[fromLine - moveSteps][fromColumn].piece.type != 'x') {return false;}
 
       return true;
@@ -253,7 +235,7 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
       if (fromColumn > toColumn) {horizontalSteps--;} // left
       if (fromColumn < toColumn) {horizontalSteps++;} // right
 
-      // so it doesnt start on its own squqre
+      // so it doesnt start on its own square
       L += verticalSteps;
       C += horizontalSteps;
 
@@ -285,7 +267,7 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
 
   // bishop
   if (piece.type == 'b') {
-    if (abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes absolute value -5 -> 5
+    if (abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes the sign -5 -> 5
 
       // check for obstacles in the way
       int horizontalSteps = 0;
@@ -295,7 +277,7 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
       if (fromLine > toLine && fromColumn > toColumn) {verticalSteps--; horizontalSteps--;} // down left
       if (fromLine < toLine && fromColumn > toColumn) {verticalSteps++; horizontalSteps--;} // up left
 
-      // so it doesnt start on its own squqre
+      // so it doesnt start on its own square
       L += verticalSteps;
       C += horizontalSteps;
 
@@ -326,13 +308,12 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
     if ((fromLine == toLine) != (fromColumn == toColumn)) {
 
       // check for obstacles in the way
-
       if (fromLine > toLine)     {verticalSteps--;}   // down
       if (fromLine < toLine)     {verticalSteps++;}   // up
       if (fromColumn > toColumn) {horizontalSteps--;} // left
       if (fromColumn < toColumn) {horizontalSteps++;} // right
 
-      // so it doesnt start on its own squqre
+      // so it doesnt start on its own square
       L += verticalSteps;
       C += horizontalSteps;
 
@@ -346,16 +327,15 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
     }
 
     // bishop
-    if (abs(fromColumn - toColumn) == abs(fromLine - toLine)) { // abs removes absolute value -5 -> 5
+    if (abs(fromColumn - toColumn) == abs(fromLine - toLine)) {
 
       // check for obstacles in the way
-
       if (fromLine > toLine && fromColumn < toColumn) {verticalSteps--; horizontalSteps++;} // down right
       if (fromLine < toLine && fromColumn < toColumn) {verticalSteps++; horizontalSteps++;} // up right
       if (fromLine > toLine && fromColumn > toColumn) {verticalSteps--; horizontalSteps--;} // down left
       if (fromLine < toLine && fromColumn > toColumn) {verticalSteps++; horizontalSteps--;} // up left
 
-      // so it doesnt start on its own squqre
+      // so it doesnt start on its own square
       L += verticalSteps;
       C += horizontalSteps;
 
@@ -367,11 +347,6 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
 
       return true;
     }
-
-    // 1 step
-    if ((abs(fromColumn - toColumn) < 2) && (abs(fromLine - toLine) < 2)) {
-      return true;
-    }
   }
 
   return false;
@@ -380,11 +355,13 @@ bool isLegal(vector<vector<Field>> board, Piece piece, int fromLine, int fromCol
 vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
   Move move;
   vector<Move> moves;
-  // cout << endl;
-  int debugLine = 0;
-  int legalMoves = 0;
+
   for (int line = 0; line < board.size(); line++) {
-    for (int column = 0; column < board[0].size(); column++) { 
+    for (int column = 0; column < board[0].size(); column++) {
+
+      // skip empty fields and enemy pieces
+      if (board[line][column].piece.type == 'x' || board[line][column].piece.isWhite != isWhite) {continue;}
+
       for (int line2 = 0; line2 < board.size(); line2++) {
         for (int column2 = 0; column2 < board[0].size(); column2++) {
           if(isLegal(board, board[line][column].piece, line, column, line2, column2, isWhite)) {
@@ -393,7 +370,6 @@ vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
             move.fromLine = line;
             move.toLine = line2;
             moves.push_back(move);
-            legalMoves++; 
           }
         }
       }
@@ -404,7 +380,8 @@ vector<Move> getMoves(vector<vector<Field>> board, bool isWhite) {
 
 int evaluate(vector<vector<Field>> board, bool isWhite) {
   // scores
-  int scoreWhite = 0; int scoreBlack = 0;
+  int scoreWhite = 0;
+  int scoreBlack = 0;
 
   for (int line = 0; line < board.size(); line++) {
     for (int column = 0; column < board[0].size(); column++) {
@@ -446,17 +423,17 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
   Turn turn;
   // turn is illegal by default
   turn.board = board;
-  
-  if (isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn, playersTurn) != true) {
+
+  if (!isLegal(board, board[fromLine][fromColumn].piece, fromLine, fromColumn, toLine, toColumn, playersTurn)) {
     // illegal
     return turn;
-  };
+  }
 
   turn.legal = true;
-  
+
   // pawn promotion to queen
-  if(board[fromLine][fromColumn].piece.type == 'p') {
-    if(toLine == 0 && board[fromLine][fromColumn].piece.isWhite || toLine == 7 && !board[fromLine][fromColumn].piece.isWhite) {
+  if (board[fromLine][fromColumn].piece.type == 'p') {
+    if ((toLine == 0 && board[fromLine][fromColumn].piece.isWhite) || (toLine == 7 && !board[fromLine][fromColumn].piece.isWhite)) {
       board[fromLine][fromColumn].piece.type = 'q';
       board[fromLine][fromColumn].piece.icon = "♛\uFE0E";
       board[fromLine][fromColumn].piece.value = 9;
@@ -472,10 +449,8 @@ Turn movePiece(vector<vector<Field>> board, int fromLine, int fromColumn, int to
   board[fromLine][fromColumn].piece.value = 0;
   board[fromLine][fromColumn].piece.wasMoved = false;
 
-
-  turn.board = board;
-
   // legal
+  turn.board = board;
   return turn;
 }
 
@@ -483,15 +458,10 @@ int minimax(vector<vector<Field>> board, int depth, bool isAI) {
 
   int best;
 
-  // dont look further if king was captured
+  // stop if depth is reached or a king was captured
   int score = evaluate(board, false);
   if (depth == 0 || score > 500 || score < -500) {
     return score;
-  }
-
-  // evaluate score if depth == 0
-  if (depth == 0) {
-    return evaluate(board, false);
   }
 
   // start value is worst possible condition for both sides
@@ -511,14 +481,14 @@ int minimax(vector<vector<Field>> board, int depth, bool isAI) {
     // try move
     Turn t = movePiece(board, currentMove.fromLine, currentMove.fromColumn, currentMove.toLine, currentMove.toColumn, !isAI);
 
-    int score = minimax(t.board, depth - 1, !isAI);
+    int value = minimax(t.board, depth - 1, !isAI);
 
     // keep best score
-    if (isAI && score > best) {
-      best = score;
+    if (isAI && value > best) {
+      best = value;
     }
-    if (!isAI && score < best) {
-      best = score;
+    if (!isAI && value < best) {
+      best = value;
     }
   }
 
@@ -527,40 +497,25 @@ int minimax(vector<vector<Field>> board, int depth, bool isAI) {
 
 // finds the best move for the ai
 Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
-  Turn turn;
   int bestInt = INT_MIN;
-  Move best;
-
   vector<Move> bestMoves; // all moves with the best score
-  vector<vector<Field>> boardBackup = board;
 
   // try every move
-  for(int i = 0; i<moves.size(); i++) {
+  for (int i = 0; i < moves.size(); i++) {
 
-    board = boardBackup;
-    turn = movePiece(board, moves[i].fromLine, moves[i].fromColumn, moves[i].toLine, moves[i].toColumn, false);
-    board = turn.board;
+    Turn turn = movePiece(board, moves[i].fromLine, moves[i].fromColumn, moves[i].toLine, moves[i].toColumn, false);
+    int score = minimax(turn.board, searchDepth, false);
 
-    int score = minimax(board, searchDepth, false);
-
-    if(score >= bestInt) {
-      best.fromColumn = moves[i].fromColumn;
-      best.fromLine = moves[i].fromLine;
-      best.toColumn = moves[i].toColumn;
-      best.toLine = moves[i].toLine;
-
-      // better move found
-      if(score > bestInt) {
-        bestMoves.clear();
-        bestMoves.push_back(best);
-      }
-
-      // equally good move
-      else if(score == bestInt) {
-        bestMoves.push_back(best);
-      }
-
+    // better move found
+    if (score > bestInt) {
       bestInt = score;
+      bestMoves.clear();
+      bestMoves.push_back(moves[i]);
+    }
+
+    // equally good move
+    else if (score == bestInt) {
+      bestMoves.push_back(moves[i]);
     }
   }
 
@@ -571,34 +526,31 @@ Move bestMove(vector<Move> moves, vector<vector<Field>> board) {
 Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
   // finds valid move to a position
 
-  Move move;
-
   vector<Move> moves = getMoves(board, true);
   vector<Move> validMoves;
 
-  for(int i = 0; i<moves.size(); i++) {
-    if(moves[i].toColumn == toColumn && moves[i].toLine == toLine) {
+  for (int i = 0; i < moves.size(); i++) {
+    if (moves[i].toColumn == toColumn && moves[i].toLine == toLine) {
       validMoves.push_back(moves[i]);
     }
   }
 
   Move invalid;
   invalid.fromColumn = -1;
-  
-  if(validMoves.size() == 0) {
+
+  if (validMoves.size() == 0) {
     return invalid;
   }
 
-  if(validMoves.size() > 1) {
-    for(int i = 0; i<validMoves.size(); i++) {
+  if (validMoves.size() > 1) {
+    for (int i = 0; i < validMoves.size(); i++) {
       cout << "\033[90m" << "[" << i+1 << "] ";
       cout << board[validMoves[i].fromLine][validMoves[i].fromColumn].piece.icon << " ";
 
       char column = 'a' + validMoves[i].fromColumn; // converts to column
 
       cout << column;
-      cout << 8-(validMoves[i].fromLine) << endl << cReset;
-
+      cout << 8 - validMoves[i].fromLine << endl << cReset;
     }
 
     int choice;
@@ -611,7 +563,7 @@ Move findMove(vector<vector<Field>> board, int toLine, int toColumn) {
     }
     cin.ignore(10000, '\n'); // otherwise \n stays in input buffer making your turn being shown twice
     choice--;
-    if(choice >= validMoves.size() || choice < 0) {return invalid;}
+    if (choice >= validMoves.size() || choice < 0) {return invalid;}
     else {return validMoves[choice];}
   }
   return validMoves[0];
@@ -629,17 +581,16 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
     vector<int> moves;
 
     // opponent ai
-    if(!playersTurn) {
+    if (!playersTurn) {
       cout << "\033[90m" << "\nthinking..." << endl << cReset;
       Move best = bestMove(getMoves(board, playersTurn), board);
       turn = movePiece(board, best.fromLine, best.fromColumn, best.toLine, best.toColumn, false);
-      // this_thread::sleep_for(250ms);  // waits a bit
       return turn.board;
     }
 
     cout << "\033[?25l";  // hide cursor
 
-    if(firstStart) {
+    if (firstStart) {
       cout << "\n\033[1mWelcome to Minimax Chess!\033[0m" << endl;
       cout << "\033[90m-------------------------------" << cReset << endl;
       cout << "Type your move, e.g. \033[33me5\033[0m or \033[33me7e5\033[0m" << endl;
@@ -650,12 +601,12 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
     cout << "\n> ";
     getline(cin, userInput);
 
-    // excpetions
-
-    if(userInput == "exit") {
+    // commands
+    if (userInput == "exit") {
+      cout << "\033[?25h"; // show cursor again
       exit(0);
     }
-    else if(userInput == "depth") {
+    else if (userInput == "depth") {
 
       cout << "\n[0] \033[33mgrabs any piece\033[0m\n"
       "[1] \033[33msees your answer to its move\033[0m\n"
@@ -663,26 +614,23 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
       cout << "\033[90meverything beyond is yet extremely slow\n" << cReset << "\n> ";
       cin >> searchDepth;
 
-      if (cin.fail()) { 
+      if (cin.fail()) {
         cin.clear();
-        cin.ignore(10000, '\n');
       }
       cin.ignore(10000, '\n');
+      continue; // dont read "depth" as a move
     }
 
     // convert user input into ints
     for (char c : userInput) {
       if (c >= '1' && c <= '8') {moves.push_back('8' - c);} // converts to line
-      if (c >= 'a' && c <= 'h') {moves.push_back(int(c) - 97);} // converts to column
+      if (c >= 'a' && c <= 'h') {moves.push_back(c - 'a');} // converts to column
     }
 
     if (moves.size() == 2) { // move to
       Move move = findMove(board, moves[1], moves[0]);
-      if(move.fromColumn != -1) {
+      if (move.fromColumn != -1) {
         turn = movePiece(board, move.fromLine, move.fromColumn, move.toLine, move.toColumn, true);
-      }
-      else {
-        movePiece(board, 0, 0, 0, 0, true);
       }
     }
     else if (moves.size() == 4) { // move from to
@@ -692,7 +640,7 @@ vector<vector<Field>> inputHandling(vector<vector<Field>> board, bool playersTur
   return turn.board;
 }
 
-vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean this up later
+vector<vector<Field>> addPieces(vector<vector<Field>> board) {
 
   for (int line = 0; line < board.size(); line++) {
     for (int column = 0; column < board[0].size(); column++) {
@@ -701,16 +649,19 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
 
       if (line == 0) {
         // rooks
-        if (column == 0 || column == 7)
+        if (column == 0 || column == 7) {
           board[line][column].piece.type = 'r';
-        
+        }
+
         // knight
-        if (column == 1 || column == 6)
+        if (column == 1 || column == 6) {
           board[line][column].piece.type = 'n';
+        }
 
         // bishops
-        if (column == 2 || column == 5)
+        if (column == 2 || column == 5) {
           board[line][column].piece.type = 'b';
+        }
 
         // queen
         if (column == 3) {
@@ -735,16 +686,19 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
 
       if (line == 7) {
         // rooks
-        if (column == 0 || column == 7)
+        if (column == 0 || column == 7) {
           board[line][column].piece.type = 'r';
+        }
 
         // knight
-        if (column == 1 || column == 6)
+        if (column == 1 || column == 6) {
           board[line][column].piece.type = 'n';
+        }
 
         // bishops
-        if (column == 2 || column == 5)
+        if (column == 2 || column == 5) {
           board[line][column].piece.type = 'b';
+        }
 
         // queen
         if (column == 3) {
@@ -756,7 +710,7 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
           board[line][column].piece.type = 'k';
         }
 
-        board [line][column].piece.isWhite = true;
+        board[line][column].piece.isWhite = true;
       }
 
       // pawns
@@ -779,15 +733,13 @@ vector<vector<Field>> addPieces(vector<vector<Field>> board) { // will clean thi
 
 void gameLoop(vector<vector<Field>> board) {
   bool firstStart = true;
-  int count = 0;
-  bool playersTurn;
+  bool playersTurn = true;
+
   while (true) {
     drawBoard(board);
-    if(count % 2 == 0) {playersTurn = true;}
-    else {playersTurn = false;}
-    count++;
     board = inputHandling(board, playersTurn, firstStart);
     firstStart = false;
+    playersTurn = !playersTurn;
   }
 }
 
